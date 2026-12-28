@@ -9,7 +9,7 @@ namespace FanToggle
     /// <summary>Draws the tray icon on a 16 x 16 grid: a fan in the colour of the mode.</summary>
     static class TrayIcon
     {
-        const string Blade = "M7.3 6.8C5 5.9 4.2 3 6 0.8 8.9 0.1 11.5 1.4 12.3 3.5 10.2 3.1 8.7 4.4 8.7 6.6Z";
+        const string Blade = "M7.75 6.35C5.9 5.75 4.55 4.45 4.75 2.75 4.95 1.15 6.6 0.55 8.3 0.75 10.2 0.97 11.85 1.95 11.95 3.05 12.02 3.85 11.1 3.85 10.3 4.1 9.3 4.4 8.95 5.1 8.85 5.85 8.78 6.35 8.35 6.55 7.75 6.35Z";
 
         static Color ColorOf(PowerMode mode, bool dark)
         {
@@ -35,6 +35,19 @@ namespace FanToggle
                 }
             }
             return v;
+        }
+
+        /// <summary>The whole fan as one shape, for the setup window.</summary>
+        public static Geometry Fan()
+        {
+            GeometryGroup fan = new GeometryGroup { FillRule = FillRule.Nonzero };
+            for (int angle = 0; angle < 360; angle += 90)
+            {
+                Geometry blade = Geometry.Parse(Blade).Clone();
+                blade.Transform = new RotateTransform(angle, 8, 8);
+                fan.Children.Add(blade);
+            }
+            return fan;
         }
 
         public static BitmapSource Render(PowerMode mode, bool dark, int size)

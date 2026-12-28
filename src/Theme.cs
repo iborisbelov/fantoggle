@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 namespace FanToggle
@@ -21,6 +22,13 @@ namespace FanToggle
         {
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
                 return XamlReader.Load(s);
+        }
+
+        /// <summary>The icon of the program, 256 pixels wide.</summary>
+        public static ImageSource AppIcon()
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.png"))
+                return BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         }
 
         public static void Attach(Application app)
@@ -59,6 +67,7 @@ namespace FanToggle
             Put("Knob", "#FFFFFF", "#454A4E");
             Put("Edge", "#1A000000", "#1CFFFFFF");
             Put("Accent", "#0A63B8", "#0A63B8");
+            Put("AccentHover", "#0B73D4", "#0B73D4");
             Put("OnAccent", "#FFFFFF", "#FFFFFF");
             Put("SegBack", glass ? "#14000000" : "#E3E2E0", glass ? "#33000000" : "#1B1D1F");
             Put("SegOn", glass ? "#D9FFFFFF" : "#FFFFFF", glass ? "#26FFFFFF" : "#3A3F42");

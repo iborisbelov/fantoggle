@@ -25,6 +25,6 @@ $refs = 'System.Management.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll
 $name = (Select-String -Path "$src\Brand.cs" -Pattern 'Id = "(\w+)"').Matches[0].Groups[1].Value
 $exe = Join-Path $out ($name + 'Setup.exe')
 & $csc /nologo /warnaserror+ /optimize+ /platform:x64 /target:winexe "/out:$exe" "/win32manifest:$src\app.manifest" "/win32icon:$src\app.ico" `
-    "/resource:$src\Theme.xaml,Theme.xaml" "/resource:$src\Flyout.xaml,Flyout.xaml" $lang $refs (Get-ChildItem $src -Filter *.cs | ForEach-Object FullName)
+    "/resource:$src\Theme.xaml,Theme.xaml" "/resource:$src\Flyout.xaml,Flyout.xaml" "/resource:$src\Setup.xaml,Setup.xaml" "/resource:$src\app.png,app.png" $lang $refs (Get-ChildItem $src -Filter *.cs | ForEach-Object FullName)
 if ($LASTEXITCODE) { throw 'The program did not compile' }
 Get-Item $exe | Select-Object Name, Length, LastWriteTime

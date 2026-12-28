@@ -88,6 +88,7 @@ namespace FanToggle
                 MakeShortcut();
                 RegisterUninstall();
                 if (disableHub) DisableHubStart();
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // let Windows forget the icon of an earlier version
                 StartTask();
                 Log.Write("Install finished");
                 return SetupResult.Done;
@@ -127,6 +128,9 @@ namespace FanToggle
         }
 
         public static string Version { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
+
+        [System.Runtime.InteropServices.DllImport("shell32.dll")]
+        static extern void SHChangeNotify(int what, uint flags, IntPtr first, IntPtr second);
 
         /// <summary>Asks the running copy to quit, and insists after a few seconds.</summary>
         static void StopRunning()

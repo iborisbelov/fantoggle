@@ -10,8 +10,8 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle(FanToggle.Brand.Title)]
 [assembly: AssemblyProduct(FanToggle.Brand.Title)]
 [assembly: AssemblyDescription("Power mode and fans of the OMEN 15-ek0xxx from the notification area")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace FanToggle
@@ -42,7 +42,7 @@ namespace FanToggle
             if (has("--install"))
                 return (int)Installer.Install(after("--user"), after("--lang"), has("--disable-hub"), has("--selftest"));
             if (has("--uninstall")) return Uninstall(has("--yes"));
-            if (has("--shot")) return Shot(after("--shot"), has("--dark"), Profile.Parse(after("--profile")));
+            if (has("--shot")) return Shot(after("--shot"), has("--dark"), Profile.Parse(after("--profile")), after("--setup"));
             if (has("--demo")) { RunTray(true, new FakeBios(), new MemorySettings()); return 0; }
             if (has("--tray")) return Tray();
 
@@ -93,14 +93,26 @@ namespace FanToggle
             return (int)result;
         }
 
-        /// <summary>Saves a picture of the window at double size, for checks and for the README.</summary>
-        static int Shot(string file, bool dark, Profile profile)
+        /// <summary>Saves a picture of the window at double size, for checks and for the README. With setup: the setup window in that state.</summary>
+        static int Shot(string file, bool dark, Profile profile, string setup)
         {
             NewApp(ShutdownMode.OnExplicitShutdown);
             Theme.Use(dark, false);
-            Flyout window = new Flyout { ShowActivated = false };
-            window.Paint(profile, null);
-            window.Show(new Sample { CpuTemperature = 68, CpuLoad = 23, CpuFan = 3100, GpuTemperature = 53, GpuLoad = 9, GpuFan = 2600 });
+            Window window;
+            if (setup == null)
+            {
+                Flyout flyout = new Flyout();
+                flyout.Paint(profile, null);
+                flyout.Show(new Sample { CpuTemperature = 68, CpuLoad = 23, CpuFan = 3100, GpuTemperature = 53, GpuLoad = 9, GpuFan = 2600 });
+                window = flyout;
+            }
+            else
+            {
+                SetupWindow installer = new SetupWindow(setup == "unsupported" ? "8BAD" : Installer.Board, Text.Code) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = 0, ShowInTaskbar = false };
+                installer.Pretend(setup);
+                window = installer;
+            }
+            window.ShowActivated = false;
             window.Show();
             window.UpdateLayout();
             FrameworkElement content = (FrameworkElement)window.Content;
