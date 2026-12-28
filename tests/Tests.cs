@@ -1,0 +1,230 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ModeFan.Tests
+{
+    static class Tests
+    {
+        static int _failed, _run;
+
+        static void Equal(object expected, object actual, string what)
+        {
+            _run++;
+            if (Equals(expected, actual)) return;
+            _failed++;
+            Console.WriteLine("FAIL {0}\n     expected: {1}\n     actual:   {2}", what, expected, actual);
+        }
+
+        static Profile P(PowerMode m, FanMode f, int step) { return new Profile(m, f, step); }
+
+        static int Main()
+        {
+            BiosCodes(); Steps(); Gpu(); Saved(); ApplySends(); Refused(); Sleep(); Heartbeat();
+            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode();
+            Translations(); LanguageOfWindows();
+            Console.WriteLine("{0} checks, {1} failed", _run, _failed);
+            return _failed == 0 ? 0 : 1;
+        }
+
+        static void BiosCodes()
+        {
+            Equal((byte)0x30, P(PowerMode.Eco, FanMode.Auto, 0).BiosMode, "Eco Auto");
+            Equal((byte)0x30, P(PowerMode.Balanced, FanMode.Auto, 0).BiosMode, "Balanced Auto");
+            Equal((byte)0x31, P(PowerMode.Performance, FanMode.Auto, 0).BiosMode, "Performance Auto");
+            Equal((byte)0x30, P(PowerMode.Balanced, FanMode.Max, 4).BiosMode, "Balanced Max ignores the step");
+            Equal((byte)0x31, P(PowerMode.Performance, FanMode.Max, 0).BiosMode, "Performance Max");
+            byte[] five = { 0x10, 0x20, 0x30, 0x40, 0x50 }, three = { 0x11, 0x21, 0x31 };
+            for (int i = 0; i < 5; i++)
+            {
+                Equal(five[i], P(PowerMode.Balanced, FanMode.Manual, i).BiosMode, "Balanced Manual " + i);
+                Equal(five[i], P(PowerMode.Eco, FanMode.Manual, i).BiosMode, "Eco Manual " + i);
+            }
+            for (int i = 0; i < 3; i++) Equal(three[i], P(PowerMode.Performance, FanMode.Manual, i).BiosMode, "Performance Manual " + i);
+            Equal(true, P(PowerMode.Eco, FanMode.Max, 0).MaxFan, "Max turns max fan on");
+            Equal(false, P(PowerMode.Eco, FanMode.Manual, 4).MaxFan, "Manual keeps max fan off");
+        }
+
+        static void Steps()
+        {
+            Equal(2, P(PowerMode.Performance, FanMode.Manual, 9).Step, "step is capped");
+            Equal(0, P(PowerMode.Balanced, FanMode.Manual, -3).Step, "step is not negative");
+            Equal(2, P(PowerMode.Balanced, FanMode.Manual, 4).WithMode(PowerMode.Performance).Step, "loudest stays loudest");
+            Equal(0, P(PowerMode.Balanced, FanMode.Manual, 0).WithMode(PowerMode.Performance).Step, "quietest stays quietest");
+            Equal(2, P(PowerMode.Performance, FanMode.Manual, 1).WithMode(PowerMode.Eco).Step, "middle stays middle");
+            Equal(FanMode.Manual, P(PowerMode.Eco, FanMode.Auto, 0).WithStep(1).Fan, "picking a step selects Manual");
+        }
+
+        static string GpuOf(Profile p, bool ac) { bool t, b; p.GpuPower(ac, out t, out b); return (t ? 1 : 0) + "," + (b ? 1 : 0); }
+
+        static void Gpu()
+        {
+            Equal("1,0", GpuOf(P(PowerMode.Performance, FanMode.Auto, 0), true), "GPU Performance");
+            Equal("1,0", GpuOf(P(PowerMode.Performance, FanMode.Manual, 0), false), "GPU Performance on battery");
+            Equal("0,1", GpuOf(P(PowerMode.Balanced, FanMode.Auto, 0), true), "GPU Balanced Auto");
+            Equal("0,0", GpuOf(P(PowerMode.Balanced, FanMode.Manual, 0), true), "GPU Balanced quiet");
+            Equal("0,1", GpuOf(P(PowerMode.Balanced, FanMode.Manual, 0), false), "GPU Balanced quiet on battery");
+            Equal("0,0", GpuOf(P(PowerMode.Eco, FanMode.Auto, 0), true), "GPU Eco");
+            Equal("0,1", GpuOf(P(PowerMode.Eco, FanMode.Auto, 0), false), "GPU Eco on battery");
+        }
+
+        static void Saved()
+        {
+            Profile p = P(PowerMode.Eco, FanMode.Manual, 3);
+            Equal(p, Profile.Parse(p.ToString()), "round trip");
+            foreach (string bad in new[] { null, "", "Eco", "Turbo;Auto;1", "Eco;Auto;x", "7;Auto;1", "Eco;9;1", "Eco;Auto;-1", "Eco;Auto;1;2" })
+                Equal(Profile.Default, Profile.Parse(bad), "damaged value '" + bad + "'");
+        }
+
+        sealed class Rig
+        {
+            public FakeBios Bios = new FakeBios();
+            public MemorySettings Settings = new MemorySettings();
+            public DateTime Now = new DateTime(2026, 1, 1);
+            public Recorder Eco = new Recorder();
+            public Controller Make() { return new Controller(new Omen(Bios), Settings, () => true, () => Now, Eco); }
+            public string Sent() { string s = string.Join(" ", Bios.Calls); Bios.Calls.Clear(); return s; }
+        }
+
+        sealed class Recorder : IEcoLimit
+        {
+            public List<bool> Seen = new List<bool>();
+            public void Set(bool eco) { Seen.Add(eco); }
+        }
+
+        static void ApplySends()
+        {
+            Rig r = new Rig();
+            Controller c = r.Make();
+            Equal(true, c.Apply(P(PowerMode.Performance, FanMode.Max, 0)), "apply succeeds");
+            Equal("1A:FF-31-00-00 27:01-00-00-00 22:01-00-01-57 10:00-00-00-00", r.Sent(), "commands of Performance Max");
+            c.Apply(P(PowerMode.Balanced, FanMode.Manual, 0));
+            Equal("1A:FF-10-00-00 27:00-00-00-00 22:00-00-01-57 10:00-00-00-00", r.Sent(), "commands of quiet Balanced");
+            Equal(P(PowerMode.Balanced, FanMode.Manual, 0), r.Make().Applied, "choice survives a restart");
+        }
+
+        static void Refused()
+        {
+            Rig r = new Rig();
+            Controller c = r.Make();
+            c.Apply(P(PowerMode.Balanced, FanMode.Auto, 0));
+            Profile shown = null; string error = null;
+            c.Changed += (p, e) => { shown = p; error = e; };
+            r.Bios.FailOn = 0x27;
+            Equal(false, c.Apply(P(PowerMode.Performance, FanMode.Max, 0)), "refused apply reports failure");
+            Equal(PowerMode.Balanced, shown.Mode, "window goes back to the old mode");
+            Equal(true, error != null, "window gets the error");
+            Equal(PowerMode.Balanced, r.Make().Applied.Mode, "refused choice is not saved");
+            Equal("1A:FF-30-00-00", r.Bios.Calls.Last(), "old mode is sent again");
+        }
+
+        static void Sleep()
+        {
+            Rig r = new Rig();
+            Controller c = r.Make();
+            c.Apply(P(PowerMode.Performance, FanMode.Auto, 0));
+            r.Sent();
+            r.Now = r.Now.AddMinutes(10);
+            c.Beat();
+            Equal(true, r.Sent().StartsWith("1A:FF-31"), "mode is repeated after a long silence");
+        }
+
+        static void Heartbeat()
+        {
+            Rig r = new Rig();
+            Controller c = r.Make();
+            c.Apply(P(PowerMode.Performance, FanMode.Auto, 0));
+            r.Sent();
+            r.Now = r.Now.AddSeconds(30);
+            c.Beat();
+            Equal("10:00-00-00-00", r.Sent(), "ordinary beat sends only the heartbeat");
+        }
+
+        sealed class Plans : IPowerPlans
+        {
+            public static readonly Guid A = Guid.NewGuid(), B = Guid.NewGuid();
+            public Dictionary<Guid, uint[]> Values = new Dictionary<Guid, uint[]> { { A, new uint[] { 2, 1 } }, { B, new uint[] { 3, 4 } } };
+            public Guid Active { get; set; }
+            public Plans() { Active = A; }
+            public void ReadBoost(Guid p, out uint ac, out uint dc) { ac = Values[p][0]; dc = Values[p][1]; }
+            public void WriteBoost(Guid p, uint ac, uint dc) { Values[p] = new[] { ac, dc }; }
+            public string Of(Guid p) { return Values[p][0] + "," + Values[p][1]; }
+        }
+
+        static void Turbo()
+        {
+            Plans plans = new Plans(); TurboLimit t = new TurboLimit(plans, new MemorySettings());
+            t.Set(false); Equal("2,1", plans.Of(Plans.A), "nothing to restore, nothing changes");
+            t.Set(true); Equal("0,0", plans.Of(Plans.A), "Eco turns turbo off");
+            t.Set(true); t.Set(false); Equal("2,1", plans.Of(Plans.A), "repeated Eco keeps the original values");
+        }
+
+        static void TurboPlanSwitched()
+        {
+            Plans plans = new Plans(); TurboLimit t = new TurboLimit(plans, new MemorySettings());
+            t.Set(true); plans.Active = Plans.B; t.Set(true);
+            Equal("2,1", plans.Of(Plans.A), "old plan gets its values back");
+            Equal("0,0", plans.Of(Plans.B), "new plan is limited");
+            t.Set(false); Equal("3,4", plans.Of(Plans.B), "new plan gets its values back");
+        }
+
+        static void TurboAfterCrash()
+        {
+            Plans plans = new Plans(); MemorySettings s = new MemorySettings();
+            new TurboLimit(plans, s).Set(true);
+            new TurboLimit(plans, s).Set(false);
+            Equal("2,1", plans.Of(Plans.A), "a new process restores the values");
+        }
+
+        static void TurboAlreadyOff()
+        {
+            Plans plans = new Plans(); plans.Values[Plans.A] = new uint[] { 0, 0 };
+            TurboLimit t = new TurboLimit(plans, new MemorySettings());
+            t.Set(true); t.Set(false);
+            Equal("0,0", plans.Of(Plans.A), "turbo that the user had off stays off");
+        }
+
+        static void EcoLimitsFollowMode()
+        {
+            Rig r = new Rig();
+            Controller c = r.Make();
+            c.Apply(P(PowerMode.Eco, FanMode.Auto, 0));
+            c.Apply(P(PowerMode.Balanced, FanMode.Auto, 0));
+            Equal("True,False", string.Join(",", r.Eco.Seen), "limits on in Eco, off after it");
+        }
+
+        static string Holes(string s) { return string.Join("", System.Text.RegularExpressions.Regex.Matches(s, @"\{\d\}").Cast<object>().Select(m => m.ToString()).OrderBy(x => x)); }
+
+        static void Translations()
+        {
+            Dictionary<string, string> en = Text.Load("en");
+            Equal(38, Text.Codes.Length, "number of languages");
+            foreach (string code in Text.Codes)
+            {
+                Dictionary<string, string> words = Text.Load(code);
+                Equal(string.Join(",", en.Keys), string.Join(",", words.Keys), code + ": same keys as English");
+                foreach (string key in en.Keys)
+                {
+                    string w; words.TryGetValue(key, out w);
+                    Equal(false, string.IsNullOrWhiteSpace(w), code + ": " + key + " is not empty");
+                    Equal(Holes(en[key]), Holes(w ?? ""), code + ": " + key + " has the same placeholders");
+                }
+                Equal(true, Text.NameOf(code).Length > 1, code + " has a name");
+            }
+        }
+
+        static void LanguageOfWindows()
+        {
+            string[] pairs = { "ru-RU ru", "en-CA en", "de-AT de", "es-MX es", "pt-BR pt-BR", "pt-PT pt-PT", "zh-CN zh-CN", "zh-TW zh-TW", "zh-HK zh-TW", "zh-SG zh-CN",
+                "sr-Latn-RS sr-Latn", "sr-Cyrl-RS sr-Latn", "nb-NO nb", "nn-NO nb", "fr-CA fr", "ar-SA ar", "is-IS en" };
+            foreach (string pair in pairs)
+            {
+                string[] p = pair.Split(' ');
+                Equal(p[1], Text.Closest(new System.Globalization.CultureInfo(p[0])), "Windows in " + p[0]);
+            }
+            Text.Use("ru");
+            Equal("Мощность, Вручную 2/3", Text.Of(P(PowerMode.Performance, FanMode.Manual, 1)), "tooltip in Russian");
+            Text.Use("en");
+        }
+    }
+}
