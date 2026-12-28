@@ -6,14 +6,16 @@ namespace FanToggle
     /// <summary>
     /// Owns the hardware. All BIOS calls run on one background thread; when several choices come in
     /// quickly (dragging the slider), only the latest one is sent.
-    /// Manual sets the fan speed itself, so it also watches the temperature: when the processor gets hot on a quiet
-    /// step, the laptop takes over until it has cooled down.
+    /// Manual sets the fan speed itself, so it also watches the temperature: when the processor gets hot, the fans go up
+    /// step by step until it cools down. Handing them to the laptop is not enough: at 97 degrees in Balanced its own
+    /// control stays between 3000 and 4200 rpm.
     /// </summary>
     public sealed class Controller : IDisposable
     {
         const string ProfileKey = "Profile";
         const int Hot = 90, Cool = 78;
         static readonly TimeSpan BeatEvery = TimeSpan.FromSeconds(30), WatchEvery = TimeSpan.FromSeconds(5);
+        static readonly TimeSpan SensorLag = TimeSpan.FromSeconds(30);
         static readonly TimeSpan BiosForgets = TimeSpan.FromSeconds(100); // the BIOS reverts after 120 s of silence
 
         readonly Omen _omen;
@@ -32,7 +34,8 @@ namespace FanToggle
 
         DateTime _lastContact = DateTime.MinValue;
         bool _direct = true; // the fans follow our numbers; assumed at start, in case an earlier run was killed
-        bool _tookOver; // too hot for the chosen step
+        int _extra; // steps above the chosen one while the processor is hot
+        DateTime _extraSince = DateTime.MinValue;
 
         /// <summary>The profile the BIOS accepted last.</summary>
         public Profile Applied { get; private set; }
@@ -131,28 +134,38 @@ namespace FanToggle
         void SetFans(Profile p)
         {
             byte[] levels = p.FanLevels;
-            if (levels != null && !p.Loudest)
+            if (levels == null || p.Loudest) _extra = 0;
+            else
             {
                 int? t = _temperature();
                 // Without a temperature nobody would notice the heat, so the laptop keeps control.
-                if (t == null || t >= Hot || (!_direct && _tookOver && t > Cool))
-                {
-                    if (!_tookOver) Log.Write("Laptop controls the fans, processor " + (t == null ? "temperature unknown" : t + " C"));
-                    _tookOver = true;
-                    levels = null;
-                }
+                levels = t == null ? null : p.WithStep(p.Step + ExtraSteps(p, t.Value)).FanLevels;
             }
             if (levels != null)
             {
                 _omen.SetFanLevels(levels[0], levels[1]);
                 _direct = true;
-                _tookOver = false;
             }
             else if (_direct)
             {
                 _omen.SetFanLevels(0, 0);
                 _direct = false;
             }
+        }
+
+        /// <summary>Up a step at every check while hot; down a step only when the slow sensor had time to follow.</summary>
+        int ExtraSteps(Profile p, int temperature)
+        {
+            int before = _extra;
+            if (temperature >= Hot) _extra++;
+            else if (temperature <= Cool && _now() - _extraSince >= SensorLag) _extra--;
+            _extra = Math.Max(0, Math.Min(Profile.StepCount(p.Mode) - 1 - p.Step, _extra));
+            if (_extra != before)
+            {
+                _extraSince = _now();
+                Log.Write(string.Format("Processor {0} C, fans {1} above the chosen step", temperature, _extra));
+            }
+            return _extra;
         }
 
         /// <summary>Every 30 seconds, or 5 in Manual: keeps the mode alive, and repeats it when the BIOS had time to forget.</summary>

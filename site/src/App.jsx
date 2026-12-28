@@ -30,7 +30,7 @@ function GitHub({look, stars}) {
 }
 
 function Shot({name, alt, lazy}) {
-  return <img src={`/img/${name}.png`} width="696" height="654" alt={alt} loading={lazy ? 'lazy' : undefined}/>;
+  return <img src={`/img/${name}.png`} width="696" height="732" alt={alt} loading={lazy ? 'lazy' : undefined}/>;
 }
 
 const Tile = ({mode, look}) => <i className={look}><Icon name={mode}/></i>;

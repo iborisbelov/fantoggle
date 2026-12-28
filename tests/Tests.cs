@@ -21,7 +21,7 @@ namespace FanToggle.Tests
         static int Main()
         {
             BiosCodes(); Steps(); Gpu(); Saved(); ApplySends(); Refused(); Sleep(); Heartbeat();
-            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode(); HeatGuard(); FansAreFreedAtExit();
+            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode(); HeatGuard(); HubStarts(); FansAreFreedAtExit();
             Translations(); LanguageOfWindows();
             Console.WriteLine("{0} checks, {1} failed", _run, _failed);
             return _failed == 0 ? 0 : 1;
@@ -117,14 +117,37 @@ namespace FanToggle.Tests
             Rig r = new Rig(); Controller c = r.Make();
             c.Apply(P(PowerMode.Performance, FanMode.Manual, 0)); r.Sent();
             c.Beat(); Equal(beat + " 2E:1F-1A-00-00", r.Sent(), "a beat repeats the speed");
-            r.Temperature = 90; c.Beat(); Equal(beat + " 2E:00-00-00-00", r.Sent(), "at 90 degrees the laptop takes over");
-            r.Temperature = 85; c.Beat(); Equal(beat, r.Sent(), "it keeps control while still warm");
-            r.Temperature = 78; c.Beat(); Equal(beat + " 2E:1F-1A-00-00", r.Sent(), "the chosen step returns after cooling down");
-            r.Temperature = null; c.Beat(); Equal(beat + " 2E:00-00-00-00", r.Sent(), "no temperature, no quiet step");
+            r.Temperature = 90; c.Beat(); Equal(beat + " 2E:2D-2A-00-00", r.Sent(), "at 90 degrees the fans go one step up");
+            r.Temperature = 97; c.Beat(); Equal(beat + " 2E:3B-39-00-00", r.Sent(), "still hot: up to the loudest step");
+            c.Beat(); Equal(beat + " 2E:3B-39-00-00", r.Sent(), "never past the loudest step, never back to the laptop");
+            r.Temperature = 85; r.Now = r.Now.AddSeconds(40); c.Beat(); Equal(beat + " 2E:3B-39-00-00", r.Sent(), "they stay up while it is still warm");
+            r.Temperature = 78; c.Beat(); Equal(beat + " 2E:2D-2A-00-00", r.Sent(), "one step down after cooling");
+            r.Now = r.Now.AddSeconds(5); c.Beat(); Equal(beat + " 2E:2D-2A-00-00", r.Sent(), "the next step down waits for the slow sensor");
+            r.Now = r.Now.AddSeconds(30); c.Beat(); Equal(beat + " 2E:1F-1A-00-00", r.Sent(), "the chosen step returns");
+            Equal(P(PowerMode.Performance, FanMode.Manual, 0), c.Applied, "the choice itself never changed");
+            r.Temperature = null; c.Beat(); Equal(beat + " 2E:00-00-00-00", r.Sent(), "no temperature: the laptop decides");
+
+            r = new Rig(); r.Temperature = 97; c = r.Make();
+            c.Apply(P(PowerMode.Balanced, FanMode.Manual, 0)); r.Sent();
+            c.Beat(); c.Beat(); r.Sent(); c.Beat();
+            Equal(beat + " 2E:3B-39-00-00", r.Sent(), "from the quietest of five steps to the loudest in four checks");
+            c.Apply(P(PowerMode.Balanced, FanMode.Auto, 0)); r.Sent(); r.Temperature = 60;
+            c.Apply(P(PowerMode.Balanced, FanMode.Manual, 0));
+            Equal(true, r.Sent().EndsWith("2E:1F-1A-00-00"), "Auto in between forgets the extra steps");
 
             r = new Rig(); r.Temperature = 97; c = r.Make();
             c.Apply(P(PowerMode.Performance, FanMode.Manual, 2));
             Equal(true, r.Sent().EndsWith("2E:3B-39-00-00"), "the loudest step stays on however hot it is");
+        }
+
+        static void HubStarts()
+        {
+            int? id = null;
+            HubWatch w = new HubWatch(() => id);
+            Equal(false, w.Started(), "no Hub");
+            id = 5; Equal(true, w.Started(), "the Hub starts"); Equal(false, w.Started(), "the same Hub is reported once");
+            id = 9; Equal(true, w.Started(), "it was restarted between two looks");
+            id = null; Equal(false, w.Started(), "it ends"); id = 9; Equal(true, w.Started(), "and starts again");
         }
 
         static void FansAreFreedAtExit()

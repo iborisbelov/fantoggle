@@ -32,3 +32,4 @@ Failed=Er ging iets mis. Details: {0}
 UninstallAsk={0} verwijderen? Omen Gaming Hub start dan weer automatisch.
 Rpm=tpm
 DoneTitle=Klaar
+Contact=Contact

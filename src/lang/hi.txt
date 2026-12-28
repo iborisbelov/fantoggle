@@ -32,3 +32,4 @@ Failed=कुछ गड़बड़ हो गई। विवरण: {0}
 UninstallAsk={0} हटाएँ? Omen Gaming Hub फिर अपने आप शुरू होगा।
 Rpm=RPM
 DoneTitle=हो गया
+Contact=संपर्क करें

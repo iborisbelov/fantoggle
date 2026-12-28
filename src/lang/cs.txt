@@ -32,3 +32,4 @@ Failed=Něco se nepovedlo. Podrobnosti: {0}
 UninstallAsk=Odebrat {0}? Omen Gaming Hub se bude znovu spouštět sám.
 Rpm=ot./min
 DoneTitle=Hotovo
+Contact=Kontakt

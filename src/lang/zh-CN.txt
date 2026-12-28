@@ -32,3 +32,4 @@ Failed=出现问题。详细信息：{0}
 UninstallAsk=要卸载 {0} 吗？Omen Gaming Hub 将再次自动启动。
 Rpm=转/分
 DoneTitle=完成
+Contact=联系我们

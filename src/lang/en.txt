@@ -32,3 +32,4 @@ Failed=Something went wrong. Details: {0}
 UninstallAsk=Remove {0}? Omen Gaming Hub will start by itself again.
 Rpm=rpm
 DoneTitle=Done
+Contact=Contact

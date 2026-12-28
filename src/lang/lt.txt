@@ -32,3 +32,4 @@ Failed=Kažkas nepavyko. Išsami informacija: {0}
 UninstallAsk=Pašalinti {0}? Omen Gaming Hub vėl bus paleidžiamas automatiškai.
 Rpm=aps./min
 DoneTitle=Atlikta
+Contact=Susisiekti

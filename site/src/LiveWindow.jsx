@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import Icon from './Icon.jsx';
+import {EMAIL} from './Frame.jsx';
 
 // The same controls and fan speeds as in the program; temperature and load are samples.
 const MODES = {Eco: {steps: 5, heat: 58, load: 12}, Balanced: {steps: 5, heat: 66, load: 23}, Performance: {steps: 3, heat: 74, load: 41}};
@@ -48,6 +49,8 @@ export default function LiveWindow({onSpeed}) {
         <tr><td>CPU</td><td>{heat} °C</td><td>{load} %</td><td>{cpu} rpm</td></tr>
         <tr><td>GPU</td><td>{heat - 12} °C</td><td>{load - 8} %</td><td>{gpu} rpm</td></tr>
       </tbody></table>
+      <hr/>
+      <div className="links"><a href="/">fantoggle.com</a><a href={`mailto:${EMAIL}`}>Contact</a></div>
     </div>
   );
 }

@@ -20,6 +20,7 @@ namespace FanToggle
         readonly Flyout _flyout = new Flyout();
         readonly Forms.NotifyIcon _icon = new Forms.NotifyIcon();
         Profile _profile;
+        readonly DispatcherTimer _hubTimer = new DispatcherTimer { Interval = HubWatch.Every };
         bool _onAc = OnAc();
 
         public static bool OnAc() { return Forms.SystemInformation.PowerStatus.PowerLineStatus != Forms.PowerLineStatus.Offline; }
@@ -61,9 +62,13 @@ namespace FanToggle
             Listen(QuitEvent, delegate { _app.Shutdown(); });
 
             _controller.Start();
+            HubWatch hub = new HubWatch(HubWatch.Find);
+            _hubTimer.Tick += delegate { if (hub.Started()) _controller.ReapplyIn(HubWatch.HubNeeds); };
+            _hubTimer.Start();
             if (open) _app.Dispatcher.BeginInvoke(new Action(_flyout.Open));
             _app.Run();
 
+            _hubTimer.Stop();
             SystemEvents.PowerModeChanged -= OnPower;
             SystemEvents.UserPreferenceChanged -= OnPreference;
             _icon.Visible = false;

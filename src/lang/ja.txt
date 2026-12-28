@@ -32,3 +32,4 @@ Failed=問題が発生しました。詳細: {0}
 UninstallAsk={0} を削除しますか? Omen Gaming Hub は再び自動で起動するようになります。
 Rpm=rpm
 DoneTitle=完了しました
+Contact=お問い合わせ

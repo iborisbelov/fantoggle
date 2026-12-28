@@ -32,3 +32,4 @@ Failed=حدث خطأ ما. التفاصيل: {0}
 UninstallAsk=هل تريد إزالة {0}؟ سيعود Omen Gaming Hub إلى التشغيل التلقائي.
 Rpm=دورة/د
 DoneTitle=تم
+Contact=اتصل بنا

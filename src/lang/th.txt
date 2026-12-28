@@ -32,3 +32,4 @@ Failed=เกิดข้อผิดพลาด รายละเอียด
 UninstallAsk=ลบ {0} หรือไม่ Omen Gaming Hub จะกลับมาเริ่มทำงานเองอีกครั้ง
 Rpm=รอบ/นาที
 DoneTitle=เสร็จแล้ว
+Contact=ติดต่อเรา

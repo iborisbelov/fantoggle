@@ -32,3 +32,4 @@ Failed=Bir sorun oluştu. Ayrıntılar: {0}
 UninstallAsk={0} kaldırılsın mı? Omen Gaming Hub yeniden kendiliğinden başlayacak.
 Rpm=dev/dk
 DoneTitle=Tamam
+Contact=İletişim

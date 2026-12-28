@@ -32,3 +32,4 @@ Failed=Valami hiba történt. Részletek: {0}
 UninstallAsk=Eltávolítja a következőt: {0}? Az Omen Gaming Hub ismét magától fog indulni.
 Rpm=ford./perc
 DoneTitle=Kész
+Contact=Kapcsolat

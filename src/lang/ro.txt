@@ -32,3 +32,4 @@ Failed=Ceva nu a mers bine. Detalii: {0}
 UninstallAsk=Eliminați {0}? Omen Gaming Hub va porni din nou singur.
 Rpm=rot/min
 DoneTitle=Gata
+Contact=Contact

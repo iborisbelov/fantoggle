@@ -10,8 +10,8 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle(FanToggle.Brand.Title)]
 [assembly: AssemblyProduct(FanToggle.Brand.Title)]
 [assembly: AssemblyDescription("Power mode and fans of the OMEN 15-ek0xxx from the notification area")]
-[assembly: AssemblyVersion("1.2.1.0")]
-[assembly: AssemblyFileVersion("1.2.1.0")]
+[assembly: AssemblyVersion("1.2.2.0")]
+[assembly: AssemblyFileVersion("1.2.2.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace FanToggle

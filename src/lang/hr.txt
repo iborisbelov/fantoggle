@@ -32,3 +32,4 @@ Failed=Nešto je pošlo po krivu. Pojedinosti: {0}
 UninstallAsk=Ukloniti {0}? Omen Gaming Hub ponovno će se pokretati sam.
 Rpm=o/min
 DoneTitle=Gotovo
+Contact=Kontakt

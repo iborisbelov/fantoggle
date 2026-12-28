@@ -1,11 +1,10 @@
+<p align="center">
+  <img src="docs/fantoggle.png" width="1100" alt="Three FanToggle windows: Eco, Balanced with the fans set by hand, and Performance in the dark theme">
+</p>
+
 # FanToggle
 
 Switch the power mode and fans of an HP OMEN laptop from an icon next to the clock, without waiting for Omen Gaming Hub to open.
-
-<p>
-  <img src="docs/window.png" width="348" alt="FanToggle window, light">
-  <img src="docs/window-dark.png" width="348" alt="FanToggle window, dark">
-</p>
 
 **[Download FanToggleSetup.exe](https://fantoggle.com/download)** · [fantoggle.com](https://fantoggle.com) · [Описание на русском](README.ru.md)
 
@@ -35,7 +34,7 @@ The installer offers to stop Omen Gaming Hub from starting by itself, because in
 ## Good to know
 
 - **Eco** uses the Balanced profile, turns Turbo Boost off in the current power plan and sets the built-in screen to 60 Hz. Leaving Eco undoes that.
-- **Manual** sets the fan speed directly. If the processor reaches 90 °C on anything but the loudest step, the laptop takes over until it has cooled down.
+- **Manual** sets the fan speed directly. If the processor reaches 90 °C, the fans go up step by step to the loudest one, and come back down once it has cooled to 78 °C.
 - **Processor temperature** comes from the laptop's own thermal sensor as Windows reports it, so it can differ from tools that read each core and lag by up to half a minute.
 - The log is in `C:\Program Files\FanToggle\log.txt`.
 
@@ -47,7 +46,7 @@ Windows 10 or 11 is all you need: the compiler is already part of it.
 .\build.ps1
 ```
 
-This runs the tests and makes `dist\FanToggleSetup.exe`. To look at the window without installing or touching the BIOS:
+This runs the tests and makes `dist\FanToggleSetup.exe`. `tools\make-pictures.ps1` takes the pictures on this page. To look at the window without installing or touching the BIOS:
 
 ```powershell
 .\dist\FanToggleSetup.exe --demo

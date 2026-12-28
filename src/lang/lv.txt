@@ -32,3 +32,4 @@ Failed=Radās problēma. Informācija: {0}
 UninstallAsk=Vai noņemt {0}? Omen Gaming Hub atkal tiks palaists automātiski.
 Rpm=apgr./min
 DoneTitle=Gatavs
+Contact=Sazināties

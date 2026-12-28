@@ -21,6 +21,7 @@ namespace FanToggle
         readonly StepDots _dots = new StepDots();
         readonly UIElement _steps;
         readonly TextBlock _problem, _quiet, _loud;
+        readonly Button _contact;
         Profile _shown = Profile.Default;
         bool _painting;
         DateTime _hiddenAt;
@@ -63,6 +64,12 @@ namespace FanToggle
             // A click on the step that is already set changes no value, but still means "Manual".
             _step.PreviewMouseLeftButtonUp += delegate { if (_shown.Fan != FanMode.Manual) Choose(_shown.WithStep((int)Math.Round(_step.Value))); };
 
+            Button site = (Button)root.FindName("Site");
+            site.Content = Brand.Site;
+            site.Click += delegate { HideNow(); Links.Open("https://" + Brand.Site); };
+            _contact = (Button)root.FindName("Contact");
+            _contact.Click += delegate { HideNow(); Links.Open("mailto:" + Brand.Mail + "?subject=" + Uri.EscapeDataString(Brand.Title + " " + Installer.Version)); };
+
             Deactivated += delegate { HideNow(); };
             PreviewKeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -87,6 +94,7 @@ namespace FanToggle
             foreach (KeyValuePair<FanMode, RadioButton> f in _fans) Label(f.Value, Text.Get("Fans"), Text.Get(f.Key.ToString()));
             _quiet.Text = Text.Get("Quiet");
             _loud.Text = Text.Get("Loud");
+            _contact.Content = Text.Get("Contact");
             AutomationProperties.SetName(_step, Text.Get("Fans") + ": " + Text.Get("Manual"));
         }
 

@@ -32,3 +32,4 @@ Failed=Terjadi kesalahan. Detail: {0}
 UninstallAsk=Hapus {0}? Omen Gaming Hub akan kembali mulai sendiri.
 Rpm=rpm
 DoneTitle=Selesai
+Contact=Kontak

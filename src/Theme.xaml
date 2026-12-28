@@ -88,6 +88,28 @@
   </Style>
 
   <!-- Tag="idle" hides the knob while the fans are not in Manual. -->
+  <Style x:Key="QuietLink" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Mute}"/>
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="Transparent" Padding="6,5">
+            <TextBlock x:Name="Words" Text="{TemplateBinding Content}"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Words" Property="TextDecorations" Value="Underline"/>
+              <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="StepSlider" TargetType="Slider">
     <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
     <Setter Property="Height" Value="44"/>

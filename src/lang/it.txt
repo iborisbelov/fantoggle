@@ -32,3 +32,4 @@ Failed=Qualcosa è andato storto. Dettagli: {0}
 UninstallAsk=Rimuovere {0}? Omen Gaming Hub tornerà ad avviarsi da solo.
 Rpm=giri/min
 DoneTitle=Fatto
+Contact=Contatti

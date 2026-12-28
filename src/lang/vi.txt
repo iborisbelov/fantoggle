@@ -32,3 +32,4 @@ Failed=Đã xảy ra lỗi. Chi tiết: {0}
 UninstallAsk=Gỡ {0}? Omen Gaming Hub sẽ lại tự khởi động.
 Rpm=vòng/phút
 DoneTitle=Xong
+Contact=Liên hệ

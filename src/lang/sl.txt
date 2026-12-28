@@ -32,3 +32,4 @@ Failed=Nekaj je šlo narobe. Podrobnosti: {0}
 UninstallAsk=Želite odstraniti {0}? Omen Gaming Hub se bo znova zaganjal sam.
 Rpm=vrt./min
 DoneTitle=Končano
+Contact=Stik

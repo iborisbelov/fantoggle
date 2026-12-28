@@ -32,3 +32,4 @@ Failed=משהו השתבש. פרטים: {0}
 UninstallAsk=להסיר את {0}? ‏Omen Gaming Hub יחזור לפעול אוטומטית.
 Rpm=סל"ד
 DoneTitle=סיימנו
+Contact=יצירת קשר

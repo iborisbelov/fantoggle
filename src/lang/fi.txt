@@ -32,3 +32,4 @@ Failed=Jokin meni vikaan. Lisätietoja: {0}
 UninstallAsk=Poistetaanko {0}? Omen Gaming Hub käynnistyy taas itsestään.
 Rpm=r/min
 DoneTitle=Valmis
+Contact=Ota yhteyttä

@@ -32,3 +32,4 @@ Failed=Κάτι πήγε στραβά. Λεπτομέρειες: {0}
 UninstallAsk=Κατάργηση του {0}; Το Omen Gaming Hub θα ξεκινά πάλι μόνο του.
 Rpm=σ.α.λ.
 DoneTitle=Έτοιμο
+Contact=Επικοινωνία

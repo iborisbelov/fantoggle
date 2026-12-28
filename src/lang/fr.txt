@@ -32,3 +32,4 @@ Failed=Un problème est survenu. Détails : {0}
 UninstallAsk=Désinstaller {0} ? Omen Gaming Hub démarrera de nouveau automatiquement.
 Rpm=tr/min
 DoneTitle=Terminé
+Contact=Contact

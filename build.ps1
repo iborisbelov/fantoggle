@@ -10,7 +10,7 @@ $src = Join-Path $PSScriptRoot 'src'
 $out = Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-$core = 'Brand.cs', 'Text.cs', 'Profile.cs', 'Bios.cs', 'Settings.cs', 'EcoLimits.cs', 'Controller.cs' | ForEach-Object { Join-Path $src $_ }
+$core = 'Brand.cs', 'Text.cs', 'Profile.cs', 'Bios.cs', 'Settings.cs', 'EcoLimits.cs', 'Controller.cs', 'HubWatch.cs' | ForEach-Object { Join-Path $src $_ }
 $lang = Get-ChildItem (Join-Path $src 'lang') -Filter *.txt | ForEach-Object { "/resource:$($_.FullName),lang.$($_.Name)" }
 $tests = Join-Path $out 'Tests.exe'
 & $csc /nologo /warnaserror+ /platform:x64 /target:exe "/out:$tests" /r:System.Management.dll $lang $core (Join-Path $PSScriptRoot 'tests\Tests.cs')

@@ -32,3 +32,4 @@ Failed=Etwas ist schiefgelaufen. Details: {0}
 UninstallAsk={0} entfernen? Omen Gaming Hub startet dann wieder automatisch.
 Rpm=U/min
 DoneTitle=Fertig
+Contact=Kontakt

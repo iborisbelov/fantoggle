@@ -32,3 +32,4 @@ Failed=Noe gikk galt. Detaljer: {0}
 UninstallAsk=Fjerne {0}? Omen Gaming Hub starter da av seg selv igjen.
 Rpm=o/min
 DoneTitle=Ferdig
+Contact=Kontakt

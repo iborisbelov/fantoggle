@@ -23,6 +23,8 @@ namespace FanToggle
         const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + Brand.Id;
         const string StateKey = @"SOFTWARE\" + Brand.Id;
         const string HubTasks = "OmenInstallMonitor"; // HP's sign-in task that launches the Hub in the background
+        const string HubBackground = @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications\AD2F1837.OMENCommandCenter_v10z8vjag6ke6";
+        static readonly string[] BackgroundValues = { "Disabled", "DisabledByUser" };
 
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Name);
         public static readonly string Exe = Path.Combine(Folder, Name + ".exe");
@@ -234,7 +236,29 @@ namespace FanToggle
                     Log.Write("Hub autostart task disabled: " + name);
                 }
                 k.SetValue("DisabledTasks", names.ToArray(), RegistryValueKind.MultiString);
+                if (ForbidBackground()) k.SetValue("BackgroundForbidden", 1);
             }
+        }
+
+        /// <summary>
+        /// The Hub also has background tasks of its own that Windows starts at sign-in. This is the same switch as
+        /// Settings, Apps, OMEN Gaming Hub, Advanced options, Background app permissions: Never.
+        /// </summary>
+        static bool ForbidBackground()
+        {
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(HubBackground, true))
+            {
+                if (k == null || Equals(k.GetValue("Disabled"), 1)) return false; // no Hub, or the user did it already
+                foreach (string name in BackgroundValues) k.SetValue(name, 1, RegistryValueKind.DWord);
+                Log.Write("Hub background tasks forbidden");
+                return true;
+            }
+        }
+
+        static void AllowBackground()
+        {
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(HubBackground, true))
+                if (k != null) foreach (string name in BackgroundValues) k.DeleteValue(name, false);
         }
 
         static bool StartsAtLogon(dynamic task)
@@ -247,6 +271,7 @@ namespace FanToggle
         {
             using (RegistryKey k = Registry.LocalMachine.OpenSubKey(StateKey))
             {
+                if (k != null && k.GetValue("BackgroundForbidden") != null) AllowBackground();
                 string[] names = k == null ? null : k.GetValue("DisabledTasks") as string[];
                 if (names == null) return;
                 foreach (string name in names)
