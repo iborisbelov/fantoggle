@@ -7,14 +7,14 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-[assembly: AssemblyTitle(ModeFan.Brand.Title)]
-[assembly: AssemblyProduct(ModeFan.Brand.Title)]
+[assembly: AssemblyTitle(FanToggle.Brand.Title)]
+[assembly: AssemblyProduct(FanToggle.Brand.Title)]
 [assembly: AssemblyDescription("Power mode and fans of the OMEN 15-ek0xxx from the notification area")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>
     /// One file, several roles:
@@ -36,7 +36,9 @@ namespace ModeFan
                 return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
             };
 
-            Text.Use(after("--lang") ?? new RegistrySettings().Get(Text.Setting));
+            RegistrySettings saved = new RegistrySettings();
+            if (!has("--uninstall") && !has("--demo") && !has("--shot")) saved.TakeOver();
+            Text.Use(after("--lang") ?? saved.Get(Text.Setting));
             if (has("--install"))
                 return (int)Installer.Install(after("--user"), after("--lang"), has("--disable-hub"), has("--selftest"));
             if (has("--uninstall")) return Uninstall(has("--yes"));
@@ -46,7 +48,7 @@ namespace ModeFan
 
             if (Installer.RunningInstalled) { Installer.StartTask(); return 0; }
             Application app = NewApp(ShutdownMode.OnMainWindowClose);
-            return app.Run(new SetupWindow(Installer.ReadBoard(), after("--lang") ?? new RegistrySettings().Get(Text.Setting)));
+            return app.Run(new SetupWindow(Installer.ReadBoard(), after("--lang") ?? saved.Get(Text.Setting)));
         }
 
         static Application NewApp(ShutdownMode mode)
@@ -78,7 +80,7 @@ namespace ModeFan
         {
             Application app = NewApp(ShutdownMode.OnExplicitShutdown);
             Omen omen = new Omen(bios);
-            new TrayApp(app, new Controller(omen, settings, TrayApp.OnAc, () => DateTime.UtcNow, limits), settings, new Sensors(omen)).Run(open);
+            new TrayApp(app, new Controller(omen, settings, TrayApp.OnAc, () => DateTime.UtcNow, Sensors.CpuTemperature, limits), settings, new Sensors(omen)).Run(open);
         }
 
         static int Uninstall(bool confirmed)

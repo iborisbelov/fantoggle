@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ModeFan.Tests
+namespace FanToggle.Tests
 {
     static class Tests
     {
@@ -21,7 +21,7 @@ namespace ModeFan.Tests
         static int Main()
         {
             BiosCodes(); Steps(); Gpu(); Saved(); ApplySends(); Refused(); Sleep(); Heartbeat();
-            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode();
+            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode(); HeatGuard(); FansAreFreedAtExit();
             Translations(); LanguageOfWindows();
             Console.WriteLine("{0} checks, {1} failed", _run, _failed);
             return _failed == 0 ? 0 : 1;
@@ -34,15 +34,18 @@ namespace ModeFan.Tests
             Equal((byte)0x31, P(PowerMode.Performance, FanMode.Auto, 0).BiosMode, "Performance Auto");
             Equal((byte)0x30, P(PowerMode.Balanced, FanMode.Max, 4).BiosMode, "Balanced Max ignores the step");
             Equal((byte)0x31, P(PowerMode.Performance, FanMode.Max, 0).BiosMode, "Performance Max");
-            byte[] five = { 0x10, 0x20, 0x30, 0x40, 0x50 }, three = { 0x11, 0x21, 0x31 };
-            for (int i = 0; i < 5; i++)
-            {
-                Equal(five[i], P(PowerMode.Balanced, FanMode.Manual, i).BiosMode, "Balanced Manual " + i);
-                Equal(five[i], P(PowerMode.Eco, FanMode.Manual, i).BiosMode, "Eco Manual " + i);
-            }
-            for (int i = 0; i < 3; i++) Equal(three[i], P(PowerMode.Performance, FanMode.Manual, i).BiosMode, "Performance Manual " + i);
+            Equal((byte)0x31, P(PowerMode.Performance, FanMode.Manual, 0).BiosMode, "Manual keeps the power mode");
+            Equal("31,26 38,34 45,42 52,49 59,57", Levels(PowerMode.Balanced), "fan speeds of the five steps");
+            Equal("31,26 38,34 45,42 52,49 59,57", Levels(PowerMode.Eco), "Eco has the same steps");
+            Equal("31,26 45,42 59,57", Levels(PowerMode.Performance), "Performance: the last step is as loud as Max");
+            Equal(null, P(PowerMode.Performance, FanMode.Auto, 2).FanLevels, "Auto leaves the fans to the laptop");
             Equal(true, P(PowerMode.Eco, FanMode.Max, 0).MaxFan, "Max turns max fan on");
             Equal(false, P(PowerMode.Eco, FanMode.Manual, 4).MaxFan, "Manual keeps max fan off");
+        }
+
+        static string Levels(PowerMode m)
+        {
+            return string.Join(" ", Enumerable.Range(0, Profile.StepCount(m)).Select(i => string.Join(",", P(m, FanMode.Manual, i).FanLevels)));
         }
 
         static void Steps()
@@ -62,7 +65,7 @@ namespace ModeFan.Tests
             Equal("1,0", GpuOf(P(PowerMode.Performance, FanMode.Auto, 0), true), "GPU Performance");
             Equal("1,0", GpuOf(P(PowerMode.Performance, FanMode.Manual, 0), false), "GPU Performance on battery");
             Equal("0,1", GpuOf(P(PowerMode.Balanced, FanMode.Auto, 0), true), "GPU Balanced Auto");
-            Equal("0,0", GpuOf(P(PowerMode.Balanced, FanMode.Manual, 0), true), "GPU Balanced quiet");
+            Equal("0,1", GpuOf(P(PowerMode.Balanced, FanMode.Manual, 0), true), "GPU Balanced quiet");
             Equal("0,1", GpuOf(P(PowerMode.Balanced, FanMode.Manual, 0), false), "GPU Balanced quiet on battery");
             Equal("0,0", GpuOf(P(PowerMode.Eco, FanMode.Auto, 0), true), "GPU Eco");
             Equal("0,1", GpuOf(P(PowerMode.Eco, FanMode.Auto, 0), false), "GPU Eco on battery");
@@ -82,7 +85,8 @@ namespace ModeFan.Tests
             public MemorySettings Settings = new MemorySettings();
             public DateTime Now = new DateTime(2026, 1, 1);
             public Recorder Eco = new Recorder();
-            public Controller Make() { return new Controller(new Omen(Bios), Settings, () => true, () => Now, Eco); }
+            public int? Temperature = 60;
+            public Controller Make() { return new Controller(new Omen(Bios), Settings, () => true, () => Now, () => Temperature, Eco); }
             public string Sent() { string s = string.Join(" ", Bios.Calls); Bios.Calls.Clear(); return s; }
         }
 
@@ -97,10 +101,38 @@ namespace ModeFan.Tests
             Rig r = new Rig();
             Controller c = r.Make();
             Equal(true, c.Apply(P(PowerMode.Performance, FanMode.Max, 0)), "apply succeeds");
-            Equal("1A:FF-31-00-00 27:01-00-00-00 22:01-00-01-57 10:00-00-00-00", r.Sent(), "commands of Performance Max");
+            Equal("1A:FF-31-00-00 27:01-00-00-00 22:01-00-01-57 10:00-00-00-00 2E:00-00-00-00", r.Sent(), "commands of Performance Max; leftovers of a killed run are cleared");
+            c.Apply(P(PowerMode.Performance, FanMode.Manual, 2));
+            Equal("1A:FF-31-00-00 27:00-00-00-00 22:01-00-01-57 10:00-00-00-00 2E:3B-39-00-00", r.Sent(), "Performance, loudest step: 5900 rpm at once");
+            c.Apply(P(PowerMode.Performance, FanMode.Auto, 2));
+            Equal(true, r.Sent().EndsWith("2E:00-00-00-00"), "Auto gives the fans back");
             c.Apply(P(PowerMode.Balanced, FanMode.Manual, 0));
-            Equal("1A:FF-10-00-00 27:00-00-00-00 22:00-00-01-57 10:00-00-00-00", r.Sent(), "commands of quiet Balanced");
+            Equal("1A:FF-30-00-00 27:00-00-00-00 22:00-01-01-57 10:00-00-00-00 2E:1F-1A-00-00", r.Sent(), "commands of quiet Balanced");
             Equal(P(PowerMode.Balanced, FanMode.Manual, 0), r.Make().Applied, "choice survives a restart");
+        }
+
+        static void HeatGuard()
+        {
+            const string beat = "10:00-00-00-00";
+            Rig r = new Rig(); Controller c = r.Make();
+            c.Apply(P(PowerMode.Performance, FanMode.Manual, 0)); r.Sent();
+            c.Beat(); Equal(beat + " 2E:1F-1A-00-00", r.Sent(), "a beat repeats the speed");
+            r.Temperature = 90; c.Beat(); Equal(beat + " 2E:00-00-00-00", r.Sent(), "at 90 degrees the laptop takes over");
+            r.Temperature = 85; c.Beat(); Equal(beat, r.Sent(), "it keeps control while still warm");
+            r.Temperature = 78; c.Beat(); Equal(beat + " 2E:1F-1A-00-00", r.Sent(), "the chosen step returns after cooling down");
+            r.Temperature = null; c.Beat(); Equal(beat + " 2E:00-00-00-00", r.Sent(), "no temperature, no quiet step");
+
+            r = new Rig(); r.Temperature = 97; c = r.Make();
+            c.Apply(P(PowerMode.Performance, FanMode.Manual, 2));
+            Equal(true, r.Sent().EndsWith("2E:3B-39-00-00"), "the loudest step stays on however hot it is");
+        }
+
+        static void FansAreFreedAtExit()
+        {
+            Rig r = new Rig(); Controller c = r.Make();
+            c.Apply(P(PowerMode.Eco, FanMode.Manual, 1)); r.Sent();
+            c.Dispose();
+            Equal("2E:00-00-00-00", r.Sent(), "the laptop gets the fans back when the program ends");
         }
 
         static void Refused()

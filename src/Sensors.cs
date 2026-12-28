@@ -6,7 +6,7 @@ using System.Threading;
 // The program runs with administrator rights, so system libraries may come only from the system folder.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>One reading. A value that could not be read is null.</summary>
     sealed class Sample

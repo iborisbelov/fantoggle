@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Brushes named Back, Ink, Mute, Tile, TileHover, Knob, Edge, Accent, OnAccent, SegBack, SegOn, TrackOff, Error come from Theme.cs. -->
+  <!-- Brushes named Back, Ink, Mute, Tile, TileHover, Knob, Edge, Accent, OnAccent, SegBack, SegOn, TrackOff, Error, FocusFrame come from Theme.cs. -->
 
   <Geometry x:Key="GlyphEco">M20.5 4C11 4 5 7.5 5 13.5 5 14.8 5.3 15.9 5.9 16.8 8 12.5 11.5 10 15.5 8.8 11.5 11 8.2 14.3 6.3 20H8.3C8.7 18.8 9.1 18 9.6 17.3 17 18.5 20.5 12.5 20.5 4Z</Geometry>
   <Geometry x:Key="GlyphBalanced">M12 6L18 12 12 18 6 12ZM8.5 4.9L9.8 6.2 4 12 9.8 17.8 8.5 19.1 1.4 12ZM15.5 4.9L22.6 12 15.5 19.1 14.2 17.8 20 12 14.2 6.2Z</Geometry>
@@ -10,7 +10,7 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border BorderBrush="{DynamicResource Ink}" BorderThickness="2" CornerRadius="7" Margin="-3"/>
+          <Border BorderBrush="{DynamicResource FocusFrame}" BorderThickness="2" CornerRadius="7" Margin="-3"/>
         </ControlTemplate>
       </Setter.Value>
     </Setter>

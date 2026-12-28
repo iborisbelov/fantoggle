@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Microsoft.Win32;
 
-namespace ModeFan
+namespace FanToggle
 {
     public interface ISettings
     {
@@ -14,6 +14,21 @@ namespace ModeFan
     public sealed class RegistrySettings : ISettings
     {
         public const string Path = @"Software\" + Brand.Id;
+        const string OldPath = @"Software\" + Brand.OldId;
+
+        /// <summary>Brings the choices of the program's previous name over, unless there are newer ones.</summary>
+        public void TakeOver()
+        {
+            using (RegistryKey old = Registry.CurrentUser.OpenSubKey(OldPath))
+            {
+                if (old == null) return;
+                foreach (string name in new[] { "Profile", "Language" })
+                {
+                    string value = old.GetValue(name) as string;
+                    if (value != null && Get(name) == null) Set(name, value);
+                }
+            }
+        }
 
         public string Get(string name)
         {

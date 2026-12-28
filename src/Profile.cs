@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace ModeFan
+namespace FanToggle
 {
     public enum PowerMode { Eco, Balanced, Performance }
     public enum FanMode { Auto, Max, Manual }
@@ -34,16 +34,23 @@ namespace ModeFan
         public Profile WithFan(FanMode fan) { return new Profile(Mode, fan, Step); }
         public Profile WithStep(int step) { return new Profile(Mode, FanMode.Manual, step); }
 
-        /// <summary>The high digit is the fan level, the low digit is 1 for Performance.</summary>
-        public byte BiosMode
+        public byte BiosMode { get { return (byte)(Mode == PowerMode.Performance ? 0x31 : 0x30); } }
+
+        /// <summary>
+        /// Speed of the processor and graphics fans in hundreds of rpm, or null when the laptop decides.
+        /// The ends of the scale are what this model does when idle and with max fan on.
+        /// </summary>
+        public byte[] FanLevels
         {
             get
             {
-                int low = Mode == PowerMode.Performance ? 1 : 0;
-                int level = Fan == FanMode.Manual ? Step + 1 : 3;
-                return (byte)(level * 0x10 + low);
+                if (Fan != FanMode.Manual) return null;
+                double share = Step / (double)(StepCount(Mode) - 1);
+                return new byte[] { (byte)Math.Round(31 + 28 * share), (byte)Math.Round(26 + 31 * share) };
             }
         }
+
+        public bool Loudest { get { return Fan == FanMode.Max || (Fan == FanMode.Manual && Step == StepCount(Mode) - 1); } }
 
         public bool MaxFan { get { return Fan == FanMode.Max; } }
 
@@ -53,7 +60,7 @@ namespace ModeFan
             tgp = Mode == PowerMode.Performance;
             if (tgp) dynamicBoost = false;
             else if (!onAc) dynamicBoost = true;
-            else dynamicBoost = Mode == PowerMode.Balanced && BiosMode == 0x30;
+            else dynamicBoost = Mode == PowerMode.Balanced;
         }
 
         public string Describe()

@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Management;
 using System.Runtime.InteropServices;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>Something that Eco switches on and every other mode switches off.</summary>
     public interface IEcoLimit

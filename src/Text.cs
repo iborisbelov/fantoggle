@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>Every word people see. Translations are the files in src\lang, one "Key=Text" per line.</summary>
     static class Text

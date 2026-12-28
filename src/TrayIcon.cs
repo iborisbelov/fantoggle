@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>Draws the tray icon on a 16 x 16 grid: a fan in the colour of the mode.</summary>
     static class TrayIcon

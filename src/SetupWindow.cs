@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>What a person sees after opening the downloaded file.</summary>
     sealed class SetupWindow : Window

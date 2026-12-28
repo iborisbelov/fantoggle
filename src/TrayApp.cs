@@ -6,7 +6,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>The running program: the icon by the clock, the window, and the hardware behind them.</summary>
     sealed class TrayApp

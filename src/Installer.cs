@@ -8,7 +8,7 @@ using System.Security.Principal;
 using System.Threading;
 using Microsoft.Win32;
 
-namespace ModeFan
+namespace FanToggle
 {
     enum SetupResult { Done = 0, WrongModel = 2, BiosRefused = 3, OtherAccount = 4, Failed = 5, Cancelled = 1223 }
 
@@ -80,6 +80,7 @@ namespace ModeFan
                 Log.File = LogFile;
                 Log.Write("Install " + Version);
                 if (!RunningInstalled) File.Copy(Self, Exe, true);
+                ReplaceOldName();
                 if (selfTest) SelfTest.Run(omen);
 
                 if (language != null) new RegistrySettings().Set(Text.Setting, language == "auto" ? null : language);
@@ -138,6 +139,20 @@ namespace ModeFan
                 if (i == 39) foreach (Process p in running) { p.Kill(); p.WaitForExit(3000); }
                 Thread.Sleep(200);
             }
+        }
+
+        /// <summary>Removes ModeFan 1.0.0, the same program under its first name; two copies would fight over the fans.</summary>
+        static void ReplaceOldName()
+        {
+            string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Brand.OldId, Brand.OldId + ".exe");
+            if (!File.Exists(old)) return;
+            new RegistrySettings().TakeOver();
+            using (Process p = Process.Start(new ProcessStartInfo(old, "--uninstall --yes") { UseShellExecute = false }))
+            {
+                if (!p.WaitForExit(30000)) throw new TimeoutException("The uninstaller of " + Brand.OldId + " does not finish");
+                if (p.ExitCode != 0) throw new InvalidOperationException("The uninstaller of " + Brand.OldId + " returned " + p.ExitCode);
+            }
+            Log.Write("Replaced " + Brand.OldId);
         }
 
         static List<Process> Running()

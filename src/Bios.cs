@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Management;
 using System.Threading;
 
-namespace ModeFan
+namespace FanToggle
 {
     public interface IBios
     {
-        /// <summary>Runs one BIOS command. outSize is 0, 4 or 128. Throws BiosException on refusal.</summary>
-        byte[] Call(int commandType, byte[] data, int outSize);
+        /// <summary>Runs one BIOS command. outSize is 0, 4 or 128. Throws BiosException when the answer is neither 0 nor alsoFine.</summary>
+        byte[] Call(int commandType, byte[] data, int outSize, int alsoFine = 0);
     }
 
     public sealed class BiosException : Exception
@@ -25,7 +25,7 @@ namespace ModeFan
         readonly object _gate = new object();
         static readonly byte[] Sign = { 0x53, 0x45, 0x43, 0x55 }; // "SECU"
 
-        public byte[] Call(int commandType, byte[] data, int outSize)
+        public byte[] Call(int commandType, byte[] data, int outSize, int alsoFine = 0)
         {
             string method = "hpqBIOSInt" + outSize;
             Monitor.Enter(_gate); // the modes and the readings come from different threads
@@ -50,7 +50,7 @@ namespace ModeFan
                         using (ManagementBaseObject output = (ManagementBaseObject)result["OutData"])
                         {
                             uint code = Convert.ToUInt32(output["rwReturnCode"]);
-                            if (code != 0)
+                            if (code != 0 && code != alsoFine)
                                 throw new BiosException("BiosRejected", string.Format("0x{0:X2}: {1}", commandType, code));
                             return outSize == 0 ? new byte[0] : (byte[])output["Data"];
                         }
@@ -87,7 +87,7 @@ namespace ModeFan
         public readonly List<string> Calls = new List<string>();
         public int FailOn = -1;
 
-        public byte[] Call(int commandType, byte[] data, int outSize)
+        public byte[] Call(int commandType, byte[] data, int outSize, int alsoFine = 0)
         {
             if (commandType == FailOn) throw new BiosException("BiosRejected", "test");
             if (commandType == 0x2D) { byte[] fans = new byte[outSize]; fans[0] = 31; fans[1] = 26; return fans; }
@@ -108,6 +108,12 @@ namespace ModeFan
         {
             _bios.Call(0x22, new byte[] { (byte)(tgp ? 1 : 0), (byte)(dynamicBoost ? 1 : 0), 1, 87 }, 0);
         }
+
+        /// <summary>
+        /// Sets both fans directly, in hundreds of rpm; zeros give control back to the laptop. Board 878A answers 46
+        /// and the Hub calls this unsupported, yet the fans follow: 40/40 gave 4000 rpm within four seconds.
+        /// </summary>
+        public void SetFanLevels(byte cpu, byte gpu) { _bios.Call(0x2E, new byte[] { cpu, gpu, 0, 0 }, 0, 46); }
 
         /// <summary>Asking for the fan count keeps the chosen mode alive; without it the BIOS reverts in about two minutes.</summary>
         public int Heartbeat() { return _bios.Call(0x10, new byte[4], 4)[0]; }

@@ -10,7 +10,7 @@ Add-Type -TypeDefinition (($using + $body) -join "`n") -ReferencedAssemblies $re
 
 $frames = foreach ($size in 16, 20, 24, 32, 48, 64, 256) {
     $png = New-Object Windows.Media.Imaging.PngBitmapEncoder
-    $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create([ModeFan.TrayIcon]::Render('Balanced', $false, $size)))
+    $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create([FanToggle.TrayIcon]::Render('Balanced', $false, $size)))
     $s = New-Object IO.MemoryStream
     $png.Save($s)
     , @($size, $s.ToArray())

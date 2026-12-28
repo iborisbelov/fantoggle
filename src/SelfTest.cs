@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>Goes through real modes for about a minute and writes down what the hardware answers.</summary>
     static class SelfTest
@@ -10,23 +10,24 @@ namespace ModeFan
         {
             WindowsPowerPlans plans = new WindowsPowerPlans();
             RegistrySettings settings = new RegistrySettings();
-            Controller c = new Controller(omen, settings, TrayApp.OnAc, () => DateTime.UtcNow,
+            Controller c = new Controller(omen, settings, TrayApp.OnAc, () => DateTime.UtcNow, Sensors.CpuTemperature,
                 new TurboLimit(plans, settings), new RefreshLimit(settings));
             Profile before = c.Applied;
             Log.Write("Self-test: design data " + BitConverter.ToString(omen.GetDesignData(), 0, 9) + ", fans " + omen.Heartbeat());
             Report(omen, plans, "before");
 
-            Step(c, omen, plans, new Profile(PowerMode.Balanced, FanMode.Max, 0), 6);
-            Step(c, omen, plans, new Profile(PowerMode.Performance, FanMode.Auto, 0), 4);
-            Step(c, omen, plans, new Profile(PowerMode.Eco, FanMode.Auto, 0), 2);
+            Step(c, omen, plans, new Profile(PowerMode.Performance, FanMode.Manual, 2), 8);
+            Step(c, omen, plans, new Profile(PowerMode.Performance, FanMode.Manual, 0), 7);
+            Step(c, omen, plans, new Profile(PowerMode.Balanced, FanMode.Manual, 2), 6);
+            Step(c, omen, plans, new Profile(PowerMode.Eco, FanMode.Auto, 0), 4);
 
-            // The manual steps only show once the laptop is warm.
+            // A quiet step under full load: the laptop has to take over when it gets hot.
             bool stop = false;
-            for (int i = 0; i < Environment.ProcessorCount / 2; i++)
+            for (int i = 0; i < Environment.ProcessorCount; i++)
                 new Thread(delegate() { while (!Volatile.Read(ref stop)) { } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
             Log.Write("   processor load on");
-            Step(c, omen, plans, new Profile(PowerMode.Balanced, FanMode.Manual, 0), 20);
-            Step(c, omen, plans, new Profile(PowerMode.Balanced, FanMode.Manual, 4), 20);
+            c.Apply(new Profile(PowerMode.Performance, FanMode.Manual, 0));
+            for (int i = 0; i < 5; i++) { Thread.Sleep(5000); c.Beat(); Report(omen, plans, "quiet step under load"); }
             Volatile.Write(ref stop, true);
             Step(c, omen, plans, before, 2);
             Log.Write("Self-test finished");

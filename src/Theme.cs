@@ -6,7 +6,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>Loads the embedded XAML and paints it light or dark, the way the taskbar is.</summary>
     static class Theme
@@ -64,7 +64,11 @@ namespace ModeFan
             Put("SegOn", glass ? "#D9FFFFFF" : "#FFFFFF", glass ? "#26FFFFFF" : "#3A3F42");
             Put("TrackOff", glass ? "#8A8F92" : "#B9BCBE", glass ? "#8B9396" : "#5C6164");
             Put("Error", "#B3261E", "#FFB4A9");
+            ShowFocus(true);
         }
+
+        /// <summary>The frame around the focused control helps with the keyboard and only gets in the way with a mouse.</summary>
+        public static void ShowFocus(bool on) { Application.Current.Resources["FocusFrame"] = on ? Brush("Ink") : Brushes.Transparent; }
 
         static void Put(string key, string light, string dark)
         {

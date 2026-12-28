@@ -1,16 +1,19 @@
 using System;
 using System.Threading;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>
     /// Owns the hardware. All BIOS calls run on one background thread; when several choices come in
     /// quickly (dragging the slider), only the latest one is sent.
+    /// Manual sets the fan speed itself, so it also watches the temperature: when the processor gets hot on a quiet
+    /// step, the laptop takes over until it has cooled down.
     /// </summary>
     public sealed class Controller : IDisposable
     {
         const string ProfileKey = "Profile";
-        static readonly TimeSpan BeatEvery = TimeSpan.FromSeconds(30);
+        const int Hot = 90, Cool = 78;
+        static readonly TimeSpan BeatEvery = TimeSpan.FromSeconds(30), WatchEvery = TimeSpan.FromSeconds(5);
         static readonly TimeSpan BiosForgets = TimeSpan.FromSeconds(100); // the BIOS reverts after 120 s of silence
 
         readonly Omen _omen;
@@ -18,6 +21,7 @@ namespace ModeFan
         readonly ISettings _settings;
         readonly Func<bool> _onAc;
         readonly Func<DateTime> _now;
+        readonly Func<int?> _temperature;
 
         readonly object _gate = new object();
         readonly AutoResetEvent _wake = new AutoResetEvent(false);
@@ -27,6 +31,8 @@ namespace ModeFan
         bool _stop;
 
         DateTime _lastContact = DateTime.MinValue;
+        bool _direct = true; // the fans follow our numbers; assumed at start, in case an earlier run was killed
+        bool _tookOver; // too hot for the chosen step
 
         /// <summary>The profile the BIOS accepted last.</summary>
         public Profile Applied { get; private set; }
@@ -34,9 +40,9 @@ namespace ModeFan
         /// <summary>Raised on the background thread. The text is null when all went well.</summary>
         public event Action<Profile, string> Changed;
 
-        public Controller(Omen omen, ISettings settings, Func<bool> onAc, Func<DateTime> now, params IEcoLimit[] limits)
+        public Controller(Omen omen, ISettings settings, Func<bool> onAc, Func<DateTime> now, Func<int?> temperature, params IEcoLimit[] limits)
         {
-            _omen = omen; _settings = settings; _onAc = onAc; _now = now; _limits = limits;
+            _omen = omen; _settings = settings; _onAc = onAc; _now = now; _temperature = temperature; _limits = limits;
             Applied = Profile.Parse(settings.Get(ProfileKey));
         }
 
@@ -68,7 +74,7 @@ namespace ModeFan
             while (true)
             {
                 Profile next;
-                TimeSpan wait = BeatEvery;
+                TimeSpan wait = Applied.Fan == FanMode.Manual ? WatchEvery : BeatEvery;
                 lock (_gate)
                 {
                     if (_stop) return;
@@ -118,16 +124,45 @@ namespace ModeFan
             _omen.SetMaxFan(p.MaxFan);
             _omen.SetGpuPower(tgp, boost);
             _omen.Heartbeat();
+            SetFans(p);
             _lastContact = _now();
         }
 
-        /// <summary>Every 30 seconds: keeps the mode alive, and repeats it when the BIOS had time to forget.</summary>
+        void SetFans(Profile p)
+        {
+            byte[] levels = p.FanLevels;
+            if (levels != null && !p.Loudest)
+            {
+                int? t = _temperature();
+                // Without a temperature nobody would notice the heat, so the laptop keeps control.
+                if (t == null || t >= Hot || (!_direct && _tookOver && t > Cool))
+                {
+                    if (!_tookOver) Log.Write("Laptop controls the fans, processor " + (t == null ? "temperature unknown" : t + " C"));
+                    _tookOver = true;
+                    levels = null;
+                }
+            }
+            if (levels != null)
+            {
+                _omen.SetFanLevels(levels[0], levels[1]);
+                _direct = true;
+                _tookOver = false;
+            }
+            else if (_direct)
+            {
+                _omen.SetFanLevels(0, 0);
+                _direct = false;
+            }
+        }
+
+        /// <summary>Every 30 seconds, or 5 in Manual: keeps the mode alive, and repeats it when the BIOS had time to forget.</summary>
         public void Beat()
         {
             if (_now() - _lastContact > BiosForgets) { Apply(Applied); return; }
             try
             {
                 _omen.Heartbeat();
+                SetFans(Applied);
                 _lastContact = _now();
             }
             catch (BiosException e) { Log.Write("ERROR heartbeat: " + e.Message); }
@@ -149,6 +184,7 @@ namespace ModeFan
             lock (_gate) _stop = true;
             _wake.Set();
             if (_thread != null) _thread.Join(5000);
+            try { if (_direct) _omen.SetFanLevels(0, 0); } catch (BiosException) { }
             SetLimits(false);
         }
     }

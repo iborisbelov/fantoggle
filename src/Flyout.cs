@@ -9,7 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 
-namespace ModeFan
+namespace FanToggle
 {
     /// <summary>The small window over the clock.</summary>
     sealed class Flyout : Window
@@ -64,7 +64,12 @@ namespace ModeFan
             _step.PreviewMouseLeftButtonUp += delegate { if (_shown.Fan != FanMode.Manual) Choose(_shown.WithStep((int)Math.Round(_step.Value))); };
 
             Deactivated += delegate { HideNow(); };
-            PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) HideNow(); };
+            PreviewKeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Escape) HideNow();
+                if (e.Key == Key.Tab || (e.Key >= Key.Left && e.Key <= Key.Down)) Theme.ShowFocus(true);
+            };
+            PreviewMouseDown += delegate { Theme.ShowFocus(false); };
             SizeChanged += delegate { Place(); };
             FocusVisualStyle = null;
             SourceInitialized += delegate { Dress(); };
@@ -138,6 +143,7 @@ namespace ModeFan
 
         public void Open()
         {
+            Theme.ShowFocus(false);
             Show();
             Place();
             Activate();

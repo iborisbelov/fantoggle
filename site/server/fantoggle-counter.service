@@ -1,0 +1,22 @@
+[Unit]
+Description=FanToggle: download and its counter
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /srv/fantoggle/counter.mjs
+Environment=NODE_ENV=production PORT=4460
+StateDirectory=fantoggle
+DynamicUser=yes
+Restart=always
+RestartSec=3
+MemoryMax=128M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
