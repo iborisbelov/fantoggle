@@ -34,7 +34,7 @@ h1 span{display:inline-block}
 h1 i{display:inline-grid;place-items:center;width:.8em;height:.8em;border-radius:.22em;color:#fff;vertical-align:-.08em;margin-left:-.02em}
 h1 svg{width:.52em;height:.52em}
 i.eco{background:#1f8a4c}i.bal{background:#0a63b8}i.perf{background:#cf3a1e}
-.hero p{color:#565656;font-size:clamp(17px,2vw,21px);max-width:46ch;margin:26px auto 30px;text-wrap:pretty}
+.hero p{color:#565656;font-size:clamp(17px,2vw,21px);max-width:74ch;margin:26px auto 30px;text-wrap:balance}
 .hero .btns{justify-content:center}
 .hero small{display:block;color:#565656;font-size:14px;margin-top:16px}
 
