@@ -72,6 +72,10 @@ namespace FanToggle
             Put("SegBack", glass ? "#14000000" : "#E3E2E0", glass ? "#33000000" : "#1B1D1F");
             Put("SegOn", glass ? "#D9FFFFFF" : "#FFFFFF", glass ? "#26FFFFFF" : "#3A3F42");
             Put("TrackOff", glass ? "#8A8F92" : "#B9BCBE", glass ? "#8B9396" : "#5C6164");
+            Put("Warm", "#C4241A", "#FF8D80");
+            Put("OnWarm", "#FFFFFF", "#25282A");
+            Put("Link", "#0A57A0", "#7DBCF5");
+            Put("Tip", "#FFFFFF", "#3A3F42");
             Put("Error", "#B3261E", "#FFB4A9");
             ShowFocus(true);
         }

@@ -34,7 +34,8 @@ The installer offers to stop Omen Gaming Hub from starting by itself, because in
 ## Good to know
 
 - **Eco** uses the Balanced profile, turns Turbo Boost off in the current power plan and sets the built-in screen to 60 Hz. Leaving Eco undoes that.
-- **Manual** sets the fan speed directly. If the processor reaches 90 °C, the fans go up step by step to the loudest one, and come back down once it has cooled to 78 °C.
+- **Manual** sets the fan speed directly. If the processor reaches 90 °C, the fans go up step by step to the loudest one, and come back down once it has cooled to 78 °C. While that happens the temperature is red, and the ⓘ beside it says why.
+- **Keep the fans quiet** appears while the heat makes them loud. The fans then stay at your step until you restart, and the processor runs without turbo to stay cooler: 69 °C instead of 97 °C after a minute and a half of full processor load on the quietest step, at about 2.6 GHz instead of 3.7.
 - **Processor temperature** comes from the laptop's own thermal sensor as Windows reports it, so it can differ from tools that read each core and lag by up to half a minute.
 - The log is in `C:\Program Files\FanToggle\log.txt`.
 

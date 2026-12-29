@@ -9,6 +9,8 @@ namespace FanToggle
     /// <summary>Something that Eco switches on and every other mode switches off.</summary>
     public interface IEcoLimit
     {
+        /// <summary>True when the limit keeps the processor cooler, so that the fans can stay quiet.</summary>
+        bool Cools { get; }
         void Set(bool eco);
     }
 
@@ -28,6 +30,8 @@ namespace FanToggle
         const string Key = "TurboBackup";
         readonly IPowerPlans _plans;
         readonly ISettings _settings;
+
+        public bool Cools { get { return true; } }
 
         public TurboLimit(IPowerPlans plans, ISettings settings) { _plans = plans; _settings = settings; }
 
@@ -115,6 +119,8 @@ namespace FanToggle
         const int Hz = 60, Current = -1, Saved = -2, Test = 2;
         const int FrequencyField = 0x400000;
         readonly ISettings _settings;
+
+        public bool Cools { get { return false; } }
 
         public RefreshLimit(ISettings settings) { _settings = settings; }
 

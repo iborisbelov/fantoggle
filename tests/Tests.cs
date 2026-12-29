@@ -21,7 +21,7 @@ namespace FanToggle.Tests
         static int Main()
         {
             BiosCodes(); Steps(); Gpu(); Saved(); ApplySends(); Refused(); Sleep(); Heartbeat();
-            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode(); HeatGuard(); HubStarts(); FansAreFreedAtExit();
+            Turbo(); TurboPlanSwitched(); TurboAfterCrash(); TurboAlreadyOff(); EcoLimitsFollowMode(); HeatGuard(); HeatGuardIsCalm(); KeepsQuiet(); HubStarts(); FansAreFreedAtExit();
             Translations(); LanguageOfWindows();
             Console.WriteLine("{0} checks, {1} failed", _run, _failed);
             return _failed == 0 ? 0 : 1;
@@ -84,15 +84,16 @@ namespace FanToggle.Tests
             public FakeBios Bios = new FakeBios();
             public MemorySettings Settings = new MemorySettings();
             public DateTime Now = new DateTime(2026, 1, 1);
-            public Recorder Eco = new Recorder();
+            public Recorder Eco = new Recorder { Cools = true }, Screen = new Recorder();
             public int? Temperature = 60;
-            public Controller Make() { return new Controller(new Omen(Bios), Settings, () => true, () => Now, () => Temperature, Eco); }
+            public Controller Make() { return new Controller(new Omen(Bios), Settings, () => true, () => Now, () => Temperature, Eco, Screen); }
             public string Sent() { string s = string.Join(" ", Bios.Calls); Bios.Calls.Clear(); return s; }
         }
 
         sealed class Recorder : IEcoLimit
         {
             public List<bool> Seen = new List<bool>();
+            public bool Cools { get; set; }
             public void Set(bool eco) { Seen.Add(eco); }
         }
 
@@ -138,6 +139,78 @@ namespace FanToggle.Tests
             r = new Rig(); r.Temperature = 97; c = r.Make();
             c.Apply(P(PowerMode.Performance, FanMode.Manual, 2));
             Equal(true, r.Sent().EndsWith("2E:3B-39-00-00"), "the loudest step stays on however hot it is");
+        }
+
+        static void HeatGuardIsCalm()
+        {
+            // The sensor of Windows changes every 15 to 30 seconds, so one short peak is seen by several checks.
+            Rig r = new Rig(); Controller c = r.Make();
+            List<int> told = new List<int>();
+            c.Cooling += delegate(int steps, bool quietNow) { told.Add(steps); };
+            Profile quiet = P(PowerMode.Balanced, FanMode.Manual, 0);
+            c.Apply(quiet); r.Sent();
+            Equal(0, told.Count, "nothing to tell while it is cool");
+            Func<int, string> beat = delegate(int seconds) { r.Now = r.Now.AddSeconds(seconds); c.Beat(); return r.Sent().Split(' ').Last(); };
+            r.Temperature = 91;
+            Equal("2E:26-22-00-00", beat(5), "a warm peak adds one step");
+            Equal("2E:26-22-00-00", beat(5), "the same reading adds no more");
+            Equal("2E:26-22-00-00", beat(5), "still the same reading");
+            Equal("2E:2D-2A-00-00", beat(5), "hot for 15 seconds: the next step");
+            r.Temperature = 96;
+            Equal("2E:34-31-00-00", beat(5), "95 and more: a step at every check");
+            Equal("2E:3B-39-00-00", beat(5), "up to the loudest");
+            r.Temperature = 77;
+            Equal("2E:3B-39-00-00", beat(5), "going down waits for the sensor");
+            Equal("2E:34-31-00-00", beat(25), "then one step down");
+            r.Temperature = 66;
+            Equal("2E:34-31-00-00", beat(5), "cold: still no jump");
+            Equal("2E:2D-2A-00-00", beat(10), "cold: twice as fast");
+            Equal("2E:26-22-00-00", beat(15), "and again");
+            Equal("2E:1F-1A-00-00", beat(15), "back to the chosen step in a minute");
+            Equal("1 2 3 4 3 2 1 0", string.Join(" ", told), "the window hears about every change");
+
+            told.Clear(); r.Temperature = 97; c.Beat(); c.Apply(P(PowerMode.Balanced, FanMode.Auto, 0));
+            Equal("1 0", string.Join(" ", told), "Auto ends the help, and the window hears it");
+        }
+
+        static void KeepsQuiet()
+        {
+            Rig r = new Rig { Temperature = 97 }; Controller c = r.Make();
+            List<string> told = new List<string>();
+            c.Cooling += delegate(int steps, bool quiet) { told.Add(steps + (quiet ? "q" : "")); };
+            Func<string> fans = delegate { return r.Sent().Split(' ').Last(); };
+            Func<string> beat = delegate { r.Now = r.Now.AddSeconds(5); c.Beat(); return fans(); };
+            c.Apply(P(PowerMode.Balanced, FanMode.Manual, 0)); beat();
+            c.SetQuiet(true);
+            Equal("2E:1F-1A-00-00", fans(), "the fans drop to the chosen step at once");
+            Equal(true, c.Quiet, "quiet is on");
+            Equal(true, r.Eco.Seen.Last(), "the processor is slowed down instead");
+            Equal(false, r.Screen.Seen.Last(), "the screen is left alone");
+            Equal("1 2 0q", string.Join(" ", told), "the window hears it");
+            Equal("2E:1F-1A-00-00", beat(), "still hot: the fans stay down");
+            int before = r.Eco.Seen.Count; beat();
+            Equal(true, r.Eco.Seen.Count > before && r.Eco.Seen.Last(), "the limit is repeated, in case the power plan was switched");
+            c.Apply(P(PowerMode.Balanced, FanMode.Manual, 1));
+            Equal("2E:26-22-00-00", fans(), "another step keeps the quiet");
+            Equal(true, c.Quiet, "still on");
+            c.Apply(P(PowerMode.Performance, FanMode.Manual, 0));
+            Equal(true, c.Quiet && r.Eco.Seen.Last(), "so does another power mode");
+            Equal(false, r.Make().Quiet, "a new start begins without it");
+
+            c.SetQuiet(false);
+            Equal(false, r.Eco.Seen.Last(), "turned off: full speed again");
+            Equal("2E:2D-2A-00-00", fans(), "and the fans start to go up");
+            c.SetQuiet(true); c.Apply(P(PowerMode.Balanced, FanMode.Auto, 0));
+            Equal(false, c.Quiet || r.Eco.Seen.Last(), "leaving Manual ends it");
+            c.SetQuiet(true); Equal(false, c.Quiet, "Auto and Max have nothing to keep quiet");
+            c.Apply(P(PowerMode.Balanced, FanMode.Manual, 0)); Equal(false, c.Quiet, "and it does not come back by itself");
+
+            c.Apply(P(PowerMode.Eco, FanMode.Manual, 0)); c.SetQuiet(true); c.SetQuiet(false);
+            Equal(true, r.Eco.Seen.Last() && r.Screen.Seen.Last(), "Eco keeps its own limits");
+            c.SetQuiet(true); r.Temperature = null; r.Sent();
+            Equal("2E:00-00-00-00", beat(), "no temperature: the laptop decides, quiet or not");
+            c.Dispose();
+            Equal(false, r.Eco.Seen.Last(), "the limit goes away with the program");
         }
 
         static void HubStarts()

@@ -10,8 +10,8 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle(FanToggle.Brand.Title)]
 [assembly: AssemblyProduct(FanToggle.Brand.Title)]
 [assembly: AssemblyDescription("Power mode and fans of the OMEN 15-ek0xxx from the notification area")]
-[assembly: AssemblyVersion("1.2.2.0")]
-[assembly: AssemblyFileVersion("1.2.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace FanToggle
@@ -42,8 +42,8 @@ namespace FanToggle
             if (has("--install"))
                 return (int)Installer.Install(after("--user"), after("--lang"), has("--disable-hub"), has("--selftest"));
             if (has("--uninstall")) return Uninstall(has("--yes"));
-            if (has("--shot")) return Shot(after("--shot"), has("--dark"), Profile.Parse(after("--profile")), after("--setup"));
-            if (has("--demo")) { RunTray(true, new FakeBios(), new MemorySettings()); return 0; }
+            if (has("--shot")) return Shot(after("--shot"), has("--dark"), Profile.Parse(after("--profile")), after("--setup"), has("--hot"), has("--quiet"));
+            if (has("--demo")) { RunTray(true, new FakeBios(), new MemorySettings(), has("--hot") ? () => 96 : new Func<int?>(Sensors.CpuTemperature)); return 0; }
             if (has("--tray")) return Tray();
 
             if (Installer.RunningInstalled) { Installer.StartTask(); return 0; }
@@ -70,17 +70,17 @@ namespace FanToggle
                 Log.Write("Start " + Installer.Version + ", language " + Text.Code);
                 AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Log.Write("CRASH " + e.ExceptionObject); };
                 RegistrySettings settings = new RegistrySettings();
-                RunTray(false, new WmiBios(), settings, new TurboLimit(new WindowsPowerPlans(), settings), new RefreshLimit(settings));
+                RunTray(false, new WmiBios(), settings, Sensors.CpuTemperature, new TurboLimit(new WindowsPowerPlans(), settings), new RefreshLimit(settings));
                 Log.Write("Exit");
                 return 0;
             }
         }
 
-        static void RunTray(bool open, IBios bios, ISettings settings, params IEcoLimit[] limits)
+        static void RunTray(bool open, IBios bios, ISettings settings, Func<int?> temperature, params IEcoLimit[] limits)
         {
             Application app = NewApp(ShutdownMode.OnExplicitShutdown);
             Omen omen = new Omen(bios);
-            new TrayApp(app, new Controller(omen, settings, TrayApp.OnAc, () => DateTime.UtcNow, Sensors.CpuTemperature, limits), settings, new Sensors(omen)).Run(open);
+            new TrayApp(app, new Controller(omen, settings, TrayApp.OnAc, () => DateTime.UtcNow, temperature, limits), settings, new Sensors(omen)).Run(open);
         }
 
         static int Uninstall(bool confirmed)
@@ -94,7 +94,7 @@ namespace FanToggle
         }
 
         /// <summary>Saves a picture of the window at double size, for checks and for the README. With setup: the setup window in that state.</summary>
-        static int Shot(string file, bool dark, Profile profile, string setup)
+        static int Shot(string file, bool dark, Profile profile, string setup, bool hot, bool quiet)
         {
             NewApp(ShutdownMode.OnExplicitShutdown);
             Theme.Use(dark, false);
@@ -103,7 +103,9 @@ namespace FanToggle
             {
                 Flyout flyout = new Flyout();
                 flyout.Paint(profile, null);
-                flyout.Show(new Sample { CpuTemperature = 68, CpuLoad = 23, CpuFan = 3100, GpuTemperature = 53, GpuLoad = 9, GpuFan = 2600 });
+                if (hot || quiet) flyout.ShowHeat(quiet ? 0 : Profile.StepCount(profile.Mode) - 1 - profile.Step, quiet);
+                flyout.Show(hot ? new Sample { CpuTemperature = 92, CpuLoad = 29, CpuFan = quiet ? 3100 : 5900, GpuTemperature = 53, GpuLoad = 4, GpuFan = quiet ? 2600 : 5700 }
+                    : new Sample { CpuTemperature = 68, CpuLoad = 23, CpuFan = 3100, GpuTemperature = 53, GpuLoad = 9, GpuFan = 2600 });
                 window = flyout;
             }
             else

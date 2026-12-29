@@ -20,13 +20,19 @@ namespace FanToggle
         readonly Slider _step;
         readonly StepDots _dots = new StepDots();
         readonly UIElement _steps;
-        readonly TextBlock _problem, _quiet, _loud;
-        readonly Button _contact;
+        readonly TextBlock _problem, _quiet, _loud, _quietOn, _cpuHeat;
+        readonly Button _contact, _keepQuiet, _turnOff, _heatIcon;
+        readonly Border _quietRow;
+        readonly ToolTip _heatTip;
         Profile _shown = Profile.Default;
         bool _painting;
+        int _extra; // steps the heat adds to the chosen one
+        bool _keep; // the fans stay down although it is hot
+        int? _heat;
         DateTime _hiddenAt;
 
         public event Action<Profile> Chosen;
+        public event Action<bool> QuietChosen;
 
         public Flyout()
         {
@@ -58,6 +64,20 @@ namespace FanToggle
             _problem = (TextBlock)root.FindName("Problem");
             _quiet = (TextBlock)root.FindName("Quiet");
             _loud = (TextBlock)root.FindName("Loud");
+            _quietOn = (TextBlock)root.FindName("QuietOn");
+            _quietRow = (Border)root.FindName("QuietRow");
+            _cpuHeat = (TextBlock)root.FindName("CpuTemperature");
+            _keepQuiet = (Button)root.FindName("KeepQuiet");
+            _keepQuiet.Click += delegate { AskQuiet(true); };
+            _turnOff = (Button)root.FindName("TurnOff");
+            _turnOff.Click += delegate { AskQuiet(false); };
+            _heatIcon = (Button)root.FindName("HeatIcon");
+            _heatTip = (ToolTip)_heatIcon.ToolTip;
+            // Hovering opens the tooltip by itself; this is for a tap or the keyboard.
+            _heatIcon.Click += delegate { _heatTip.PlacementTarget = _heatIcon; _heatTip.IsOpen = true; };
+            _heatIcon.LostKeyboardFocus += delegate { _heatTip.IsOpen = false; };
+            _heatIcon.MouseLeave += delegate { _heatTip.IsOpen = false; };
+            IsVisibleChanged += delegate { if (!IsVisible) _heatTip.IsOpen = false; };
             _step = (Slider)root.FindName("Step");
             ((Grid)root.FindName("StepHost")).Children.Insert(0, _dots);
             _step.ValueChanged += delegate { if (!_painting) Choose(_shown.WithStep((int)Math.Round(_step.Value))); };
@@ -95,7 +115,12 @@ namespace FanToggle
             _quiet.Text = Text.Get("Quiet");
             _loud.Text = Text.Get("Loud");
             _contact.Content = Text.Get("Contact");
+            _keepQuiet.Content = Text.Get("KeepQuiet");
+            _quietOn.Text = Text.Get("QuietOn");
+            _turnOff.Content = Text.Get("TurnOff");
+            _heatTip.FlowDirection = FlowDirection;
             AutomationProperties.SetName(_step, Text.Get("Fans") + ": " + Text.Get("Manual"));
+            PaintHeat();
         }
 
         static void Label(RadioButton button, string group, string text)
@@ -106,13 +131,23 @@ namespace FanToggle
 
         void Choose(Profile p)
         {
+            if (p.Fan != FanMode.Manual && _keep) AskQuiet(false);
             Paint(p, null);
             Action<Profile> chosen = Chosen;
             if (chosen != null) chosen(p);
         }
 
+        void AskQuiet(bool on)
+        {
+            ShowHeat(on ? 0 : _extra, on); // the answer of the hardware follows
+            Action<bool> chosen = QuietChosen;
+            if (chosen != null) chosen(on);
+        }
+
         public void Show(Sample s)
         {
+            _heat = s.CpuTemperature;
+            PaintHeat();
             Put("CpuTemperature", s.CpuTemperature, " °C"); Put("CpuLoad", s.CpuLoad, " %"); Put("CpuFan", s.CpuFan, " " + Text.Get("Rpm"));
             Put("GpuTemperature", s.GpuTemperature, " °C"); Put("GpuLoad", s.GpuLoad, " %"); Put("GpuFan", s.GpuFan, " " + Text.Get("Rpm"));
         }
@@ -135,10 +170,35 @@ namespace FanToggle
             _step.Value = p.Step;
             _step.Tag = manual ? null : "idle";
             _steps.Opacity = manual ? 1 : 0.6;
-            _dots.Show(count, manual ? p.Step : -1);
+            PaintHeat();
             _problem.Text = problem ?? "";
             _problem.Visibility = problem == null ? Visibility.Collapsed : Visibility.Visible;
             _painting = false;
+        }
+
+        /// <summary>How many steps the fans run above the chosen one because of the heat, and whether they were told not to.</summary>
+        public void ShowHeat(int extraSteps, bool quiet)
+        {
+            _extra = extraSteps;
+            _keep = quiet;
+            PaintHeat();
+        }
+
+        /// <summary>Without this the slider says "quiet" while the fans roar, and nothing tells why.</summary>
+        void PaintHeat()
+        {
+            bool manual = _shown.Fan == FanMode.Manual, quiet = manual && _keep, loud = manual && !quiet && _extra > 0;
+            bool hot = loud || _heat >= Controller.Hot;
+            _dots.Show(Profile.StepCount(_shown.Mode), manual ? _shown.Step : -1, loud ? _extra : 0);
+            _keepQuiet.Visibility = loud ? Visibility.Visible : Visibility.Collapsed;
+            _quietRow.Visibility = quiet ? Visibility.Visible : Visibility.Collapsed;
+            _heatIcon.Visibility = hot ? Visibility.Visible : Visibility.Collapsed;
+            _cpuHeat.SetResourceReference(TextBlock.ForegroundProperty, hot ? "Warm" : "Ink");
+            _cpuHeat.FontWeight = hot ? FontWeights.SemiBold : FontWeights.Normal;
+            string tip = Text.Get(quiet ? "HotQuiet" : loud ? "Hot" : "HotNow");
+            if (!quiet && _shown.Mode != PowerMode.Eco) tip += " " + Text.Get("HotEco", Text.Get("Eco"));
+            _heatTip.Content = tip;
+            AutomationProperties.SetName(_heatIcon, tip);
         }
 
         public void Toggle()
@@ -217,20 +277,22 @@ namespace FanToggle
     sealed class StepDots : FrameworkElement
     {
         const double Inset = 16;
-        int _count = 5, _step = -1;
+        int _count = 5, _step = -1, _extra;
 
         public StepDots() { IsHitTestVisible = false; }
 
-        public void Show(int count, int step) { _count = count; _step = step; InvalidateVisual(); }
+        public void Show(int count, int step, int extra) { _count = count; _step = step; _extra = Math.Min(extra, count - 1 - step); InvalidateVisual(); }
 
         protected override void OnRender(DrawingContext dc)
         {
             double y = ActualHeight / 2, length = ActualWidth - 2 * Inset;
-            Brush off = Theme.Brush("TrackOff"), on = Theme.Brush("Accent");
+            Brush off = Theme.Brush("TrackOff"), on = Theme.Brush("Accent"), warm = Theme.Brush("Warm");
             dc.DrawRoundedRectangle(off, null, new Rect(Inset, y - 2, length, 4), 2, 2);
+            int real = _step + _extra; // where the fans are now
+            if (_extra > 0) dc.DrawRoundedRectangle(warm, null, new Rect(Inset, y - 2, length * real / (_count - 1), 4), 2, 2);
             if (_step > 0) dc.DrawRoundedRectangle(on, null, new Rect(Inset, y - 2, length * _step / (_count - 1), 4), 2, 2);
             for (int i = 0; i < _count; i++)
-                dc.DrawEllipse(i <= _step ? on : off, null, new Point(Inset + length * i / (_count - 1), y), 4, 4);
+                dc.DrawEllipse(i <= _step ? on : _extra > 0 && i <= real ? warm : off, null, new Point(Inset + length * i / (_count - 1), y), 4, 4);
         }
     }
 }

@@ -47,6 +47,9 @@ namespace FanToggle
                 _app.Dispatcher.BeginInvoke(new Action(delegate { OnChanged(p, problem); }));
             };
 
+            _flyout.QuietChosen += _controller.KeepQuiet;
+            _controller.Cooling += delegate(int steps, bool quiet) { _app.Dispatcher.BeginInvoke(new Action(delegate { _flyout.ShowHeat(steps, quiet); })); };
+
             _icon.MouseClick += delegate(object s, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) _flyout.Toggle(); };
             Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
             menu.Opening += delegate { FillMenu(menu); };
