@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
+import {downloaded} from './visits.js';
 
 /** How often the installer was downloaded, or null while unknown, and what to call after a click on the button. */
 export default function useDownloads() {
@@ -8,6 +9,6 @@ export default function useDownloads() {
     .then(d => setDownloads(d.downloads))
     .catch(() => {}), []); // the button works without a number
   useEffect(() => { load(); }, [load]);
-  const clicked = useCallback(() => setTimeout(load, 1200), [load]); // by then the server has counted this one
+  const clicked = useCallback(() => { downloaded(); setTimeout(load, 1200); }, [load]); // by then the server has counted this one
   return [downloads, clicked];
 }

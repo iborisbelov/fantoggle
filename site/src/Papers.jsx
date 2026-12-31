@@ -1,18 +1,19 @@
 import {useRef} from 'react';
 import Frame, {EMAIL} from './Frame.jsx';
 import useMotion from './useMotion.js';
+import {ASK} from './visits.js';
 
 const Mail = () => <a href={`mailto:${EMAIL}`}>{EMAIL}</a>;
 
-function Paper({title, children}) {
+function Paper({title, updated = 'December 28, 2026', children}) {
   const root = useRef(null);
   useMotion(root);
-  return <Frame root={root}><article className="paper"><h1>{title}</h1><p className="date">Last updated: December 28, 2026</p>{children}</article></Frame>;
+  return <Frame root={root}><article className="paper"><h1>{title}</h1><p className="date">Last updated: {updated}</p>{children}</article></Frame>;
 }
 
 export function Legal() {
   return (
-    <Paper title="Legal notice and privacy">
+    <Paper title="Legal notice and privacy" updated="December 30, 2026">
       <h2>About</h2>
       <p>FanToggle is an independent project. It is not made, endorsed or supported by HP. Questions, requests and reports go to <Mail/>.</p>
       <h2>Trademarks</h2>
@@ -24,8 +25,16 @@ export function Legal() {
         <li><b>Downloads.</b> We keep one number: how many times the installer was downloaded. It is not tied to you.</li>
         <li><b>Server log.</b> Like most web servers, ours writes down the address, time, page and browser of each request, to keep the site running and safe. These logs are deleted after about two weeks.</li>
         <li><b>GitHub stars.</b> Your browser asks GitHub for the number of stars, so GitHub sees that request.</li>
-        <li><b>Nothing else.</b> There are no accounts, cookies, ads or analytics.</li>
+        <li><b>Nothing else, unless you agree.</b> There are no accounts and no ads on this site.</li>
       </ul>
+      <h2>Visit statistics, only if you agree</h2>
+      <p>On your first visit we ask whether we may count it. If you say no, or your browser sends the Global Privacy Control signal, none of this is loaded. If you say yes:</p>
+      <ul>
+        <li><b>Google Analytics</b> tells us how many people come, from which sites and countries, which pages they open and whether they download the program. Google receives your address, browser and device type, and sets cookies whose names begin with _ga.</li>
+        <li><b>Meta Pixel</b> tells us the same about people who come from Facebook and Instagram. Meta receives your address, browser and the pages you open here, sets the cookie _fbp, may connect the visit to your Meta account, and may use it to choose ads.</li>
+      </ul>
+      <p>Google and Meta may keep this data in other countries, under their own rules: <a href="https://policies.google.com/privacy">Google</a>, <a href="https://www.facebook.com/privacy/policy/">Meta</a>.</p>
+      <p><button className="btn gray" onClick={() => dispatchEvent(new Event(ASK))}>Change my choice</button></p>
       <h2>What the program collects</h2>
       <p>Nothing. FanToggle does not connect to the internet. Your last choice is stored in the Windows registry, and a small log stays in the program's folder on your laptop.</p>
       <h2>Your data</h2>
