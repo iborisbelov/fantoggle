@@ -18,7 +18,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .btns{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 24px;border-radius:99px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .15s}
 .btn svg{width:20px;height:20px;flex:none}
+header .btns{flex-wrap:nowrap;gap:8px}
 header .btn{min-height:44px;padding-inline:18px;font-size:15px}
+.views,.views:hover{gap:6px;background:#efefef;cursor:default;font-variant-numeric:tabular-nums}
+@media(max-width:480px){header .btn{padding-inline:14px}header a.btn{width:44px;padding:0}header a.btn>span{display:none}}
 .stars{display:inline-flex;align-items:center;gap:5px;padding-left:12px;border-left:1px solid #8886;font-variant-numeric:tabular-nums}
 .stars[hidden]{display:none}
 .stars svg{width:16px;height:16px}

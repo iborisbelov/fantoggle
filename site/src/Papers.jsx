@@ -22,13 +22,13 @@ export function Legal() {
       <p>The name FanToggle, the program, this site and its pictures are © 2026 FanToggle.</p>
       <h2>What this site collects</h2>
       <ul>
-        <li><b>Downloads.</b> We keep one number: how many times the installer was downloaded. It is not tied to you.</li>
+        <li><b>Downloads and page views.</b> We keep two numbers: how many times the installer was downloaded and how many times the main page was opened. They are totals, with no cookies and nothing about who came.</li>
         <li><b>Server log.</b> Like most web servers, ours writes down the address, time, page and browser of each request, to keep the site running and safe. These logs are deleted after about two weeks.</li>
         <li><b>GitHub stars.</b> Your browser asks GitHub for the number of stars, so GitHub sees that request.</li>
         <li><b>Nothing else, unless you agree.</b> There are no accounts and no ads on this site.</li>
       </ul>
       <h2>Visit statistics, only if you agree</h2>
-      <p>On your first visit we ask whether we may count it. If you say no, or your browser sends the Global Privacy Control signal, none of this is loaded. If you say yes:</p>
+      <p>On your first visit we ask whether Google Analytics and Meta Pixel may count it. If you say no, or your browser sends the Global Privacy Control signal, none of this is loaded. If you say yes:</p>
       <ul>
         <li><b>Google Analytics</b> tells us how many people come, from which sites and countries, which pages they open and whether they download the program. Google receives your address, browser and device type, and sets cookies whose names begin with _ga.</li>
         <li><b>Meta Pixel</b> tells us the same about people who come from Facebook and Instagram. Meta receives your address, browser and the pages you open here, sets the cookie _fbp, may connect the visit to your Meta account, and may use it to choose ads.</li>

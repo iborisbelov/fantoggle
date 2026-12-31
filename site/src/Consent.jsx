@@ -13,7 +13,7 @@ export default function Consent() {
   const answer = yes => { setOpen(false); choose(yes); };
   return (
     <section className="ask" aria-label="Visit statistics">
-      <p><b>May we count your visit?</b> Google Analytics and Meta Pixel use cookies to show us how people find this site. Nothing loads unless you agree. <a href="/legal/">Details</a></p>
+      <p><b>May Google and Meta count your visit?</b> Google Analytics and Meta Pixel use cookies to show us how people find this site. Neither loads unless you agree. <a href="/legal/">Details</a></p>
       <div><button className="btn gray" onClick={() => answer(false)}>No, thanks</button><button className="btn black" onClick={() => answer(true)}>Yes, count me</button></div>
     </section>
   );

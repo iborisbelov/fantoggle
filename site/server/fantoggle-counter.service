@@ -1,5 +1,5 @@
 [Unit]
-Description=FanToggle: download and its counter
+Description=FanToggle: download, and the counters of downloads and page views
 After=network.target
 
 [Service]

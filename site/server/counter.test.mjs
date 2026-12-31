@@ -32,9 +32,24 @@ test('counts people, not repeats, parts, checks or robots', async () => {
   assert.equal((await fetch(base + '/etc/passwd')).status, 404);
 });
 
-test('the number survives a restart', async () => {
-  await stop(); assert.deepEqual(JSON.parse(readFileSync(join(dir, 'downloads.json'), 'utf8')), {downloads: 2});
-  await start(); assert.equal(await count(), 2);
+const look = async (ip, more = {}, method = 'POST') => (await fetch(base + '/api/views', {method, headers: {'user-agent': CHROME, 'x-real-ip': ip, ...more}})).json();
+
+test('counts page views apart from downloads', async () => {
+  assert.deepEqual(await look('1.1.1.1', {}, 'GET'), {views: 0}, 'reading the number does not change it');
+  assert.deepEqual(await look('1.1.1.1'), {views: 1}, 'someone who has just downloaded still counts');
+  assert.deepEqual(await look('1.1.1.1'), {views: 1}, 'reloaded at once');
+  assert.deepEqual(await look('4.4.4.4', {'user-agent': 'Googlebot/2.1'}), {views: 1}, 'robot');
+  assert.deepEqual(await look('5.5.5.5'), {views: 2}, 'another person');
+  assert.equal((await fetch(base + '/api/downloads', {method: 'POST'})).status, 405);
+  assert.equal((await fetch(base + '/api/views', {method: 'DELETE'})).status, 405);
+  assert.equal(await count(), 2, 'downloads stay as they were');
+});
+
+test('the numbers survive a restart', async () => {
+  await stop();
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'downloads.json'), 'utf8')), {downloads: 2});
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'views.json'), 'utf8')), {views: 2});
+  await start(); assert.equal(await count(), 2); assert.deepEqual(await look('', {}, 'GET'), {views: 2});
 });
 
 test('a damaged file stops the service', async () => {

@@ -5,6 +5,7 @@ import LiveWindow from './LiveWindow.jsx';
 import useDownloads from './useDownloads.js';
 import useMotion from './useMotion.js';
 import useStars from './useStars.js';
+import useViews from './useViews.js';
 
 const REPO = 'iborisbelov/fantoggle';
 const GITHUB = `https://github.com/${REPO}`;
@@ -22,11 +23,16 @@ function Download({look, downloads, onClick, children}) {
 
 function GitHub({look, stars}) {
   return (
-    <a className={`btn ${look}`} href={GITHUB}>
-      <Icon name="github"/>GitHub
+    <a className={`btn ${look}`} href={GITHUB} aria-label="GitHub">
+      <Icon name="github"/><span className="word">GitHub</span>
       {stars !== null && <span className="stars" title="Stars on GitHub"><Icon name="star"/>{short(stars)}</span>}
     </a>
   );
+}
+
+/** How often the page was opened. Looks like the button next to it, but is only a number. */
+function Views({views}) {
+  return views !== null && <span className="btn gray views" role="img" aria-label={`Page views: ${views}`} title="Page views"><Icon name="eye"/>{short(views)}</span>;
 }
 
 function Shot({name, alt, lazy}) {
@@ -39,10 +45,11 @@ export default function App() {
   const root = useRef(null);
   const stars = useStars(REPO);
   const [downloads, clicked] = useDownloads();
+  const views = useViews();
   const setSpeed = useMotion(root);
 
   return (
-    <Frame root={root} corner={<GitHub look="gray" stars={stars}/>}>
+    <Frame root={root} corner={<div className="btns"><Views views={views}/><GitHub look="gray" stars={stars}/></div>}>
       <section className="hero">
         <h1><span>Quiet <Tile mode="Eco" look="eco"/>,</span> <span>steady <Tile mode="Balanced" look="bal"/></span> <span>or full power <Tile mode="Performance" look="perf"/></span></h1>
         <p>FanToggle switches the power mode and fans of your OMEN laptop from an icon next to the clock. No waiting for Omen Gaming Hub to open.</p>
